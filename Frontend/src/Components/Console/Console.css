@@ -253,3 +253,11 @@ a.cx-list-row:hover .cx-strong { color: var(--cx-purple-text); }
 [dir='rtl'] .cx-switch input:checked + .cx-switch-track > span { transform: translateX(-18px); }
 [dir='rtl'] .cx-switch-track > span { left: auto; right: 3px; }
 @media (prefers-reduced-motion: reduce) { .cx-switch-track, .cx-switch-track > span { transition: none; } }
+
+/* Event poster: preview beside the upload button and the link box */
+.cx-poster-row { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
+.cx-poster-preview { width: 220px; aspect-ratio: 16 / 10; object-fit: cover; border-radius: 10px; border: 1px solid var(--cx-line); background: var(--cx-bg); }
+.cx-poster-preview.is-empty { display: grid; place-items: center; padding: 12px; color: var(--cx-muted); font-size: 13px; text-align: center; }
+.cx-poster-controls { flex: 1 1 260px; display: grid; gap: 10px; align-content: start; }
+.cx-poster-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+.cx-poster-error { margin: 0; color: var(--cx-red); font-size: 13px; font-weight: 600; }

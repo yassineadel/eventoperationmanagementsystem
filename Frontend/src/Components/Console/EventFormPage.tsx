@@ -4,6 +4,7 @@ import { api, type EventDetail, type Lookups } from './api'
 import { Card, ErrorBox, Field, Loading, PageHeader } from './ui'
 import { title, toInput } from './format'
 import { useLoad, useToast } from './hooks'
+import PosterField from './PosterField'
 
 type Form = {
   name: string; category: string; performer: string; venueId: string; description: string; about: string; image: string
@@ -99,7 +100,7 @@ export default function EventFormPage() {
         </Field>
         <Field label="Short description" wide><textarea className="cx-input" required rows={2} value={form.description} onChange={set('description')} /></Field>
         <Field label="About (longer text, optional)" wide><textarea className="cx-input" rows={4} value={form.about} onChange={set('about')} /></Field>
-        <Field label="Poster image link (optional)" hint="An https link to an image." wide><input className="cx-input" value={form.image} onChange={set('image')} placeholder="https://…" /></Field>
+        <PosterField value={form.image} onChange={(image) => setForm((f) => ({ ...f, image }))} />
         <label className="cx-switch is-wide">
           <input type="checkbox" checked={form.featured} onChange={(ev) => setForm((f) => ({ ...f, featured: ev.target.checked }))} />
           <span className="cx-switch-track" aria-hidden="true"><span /></span>

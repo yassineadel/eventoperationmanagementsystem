@@ -31,6 +31,12 @@ const envSchema = z.object({
   STRIPE_PUBLISHABLE_KEY: z.string().startsWith('pk_').optional(),
   // Chatbot (Google Gemini). Optional: without a key the backend still starts and the
   // assistant reports itself unavailable, so teammates who don't work on it need no key.
+  // Event posters (Cloudinary). Admins upload straight from the browser with a signature from
+  // POST /api/uploads/event-poster-signature; the secret never leaves the server. Leave them empty to
+  // turn uploads off (admins can still paste a link). Empty lines count as not set.
+  CLOUDINARY_CLOUD_NAME: z.string().optional().transform((v) => v?.trim() || undefined),
+  CLOUDINARY_API_KEY: z.string().optional().transform((v) => v?.trim() || undefined),
+  CLOUDINARY_API_SECRET: z.string().optional().transform((v) => v?.trim() || undefined),
   // an empty GEMINI_API_KEY= line (as in .env.example) counts as no key
   GEMINI_API_KEY: z.string().optional().transform((key) => key?.trim() || undefined),
   GEMINI_CHAT_MODEL: z.string().min(1).default('gemini-3.8-flash'),

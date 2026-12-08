@@ -17,6 +17,7 @@ import adminRoutes from './modules/admin/admin.routes'
 import './config/google'
 import gateRoutes from './modules/gate/gate.routes'
 import assistantRoutes from './modules/intelligence/chat/chat.routes'
+import uploadRoutes from './modules/uploads/uploads.routes'
 
 const app = express()
 
@@ -62,6 +63,7 @@ app.use('/api/refunds', refundRoutes)
 app.use('/api/gate', gateRoutes)
 app.use('/api/admin', adminRoutes)
 app.use('/api/assistant', assistantRoutes)
+app.use('/api/uploads', uploadRoutes)
 
 // Unknown route
 app.use((req, res) => {
