@@ -48,7 +48,7 @@ type TicketDetail = {
   ticketCategory: { name: string }; seat: { section: string; row: string; number: number } | null
   orderItem: { unitPrice: string; serviceFeeAmount: string; order: { id: string; reference: string; paidAt: string | null } }
   refunds: { id: string; status: RefundStatus; type: string; amount: string; reason: string | null; rejectionReason: string | null; createdAt: string }[]
-  scanRecords: { id: string; result: string; method: string; scannedAt: string }[]
+  scanRecords: { id: string; result: string; method: string; scannedAt: string; recordedOffline: boolean; isConflict: boolean }[]
   purchaser: { id: string; fullName: string; email: string }; holder: { id: string; fullName: string; email: string }
   transfers: { sequence: number; createdAt: string; fromUser: { id: string; email: string }; toUser: { id: string; email: string } }[]
 }
@@ -83,7 +83,7 @@ export function TicketPage() {
           <span className="cx-strong">{egp(r.amount)}</span>
         </div>)}</div> : <Empty>No refund requests.</Empty>}</Card>
         <Card title="Gate scans">{t.scanRecords.length ? <div className="cx-list">{t.scanRecords.map((s) => <div key={s.id} className="cx-list-row">
-          <Badge value={s.result === 'ACCEPTED' ? 'VALID' : 'REJECTED'} label={title(s.result)} /><span className="cx-muted">{title(s.method)} · {dateTime(s.scannedAt)}</span>
+          <span><Badge value={s.result === 'ACCEPTED' ? 'VALID' : 'REJECTED'} label={title(s.result)} />{s.recordedOffline && <> <Badge value="OFFLINE" label="Offline" /></>}{s.isConflict && <> <Badge value="CONFLICT" label="Conflict" /></>}</span><span className="cx-muted">{title(s.method)} · {dateTime(s.scannedAt)}</span>
         </div>)}</div> : <Empty>Not scanned yet.</Empty>}</Card>
       </div>
       <div className="cx-stack">

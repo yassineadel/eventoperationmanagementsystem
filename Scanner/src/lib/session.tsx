@@ -5,6 +5,8 @@ import { createContext, ReactNode, useContext, useEffect, useState } from 'react
 
 import { api, ApiError, GateEvent, setSignedOutHandler, Staff } from '@/api';
 
+import { clearOnSignOut, getSavedEvent, saveSelectedEvent } from './offlineStore';
+
 export { getDeviceId } from './device';
 
 const TOKEN_KEY = 'hafletna.token';
@@ -16,8 +18,13 @@ interface Session {
   staff: Staff | null;
   event: GateEvent | null;
   signOutReason: string | null; // why the app signed itself out, shown on the login screen
+  // True once after start-up when an event was being scanned before the app closed: the events screen
+  // then goes straight back to scanning it, also with no connection
+  resumeEvent: boolean;
+  consumeResume(): void;
   signIn(token: string, staff: Staff): Promise<void>;
-  signOut(): Promise<void>;
+  // dropQueued: also delete scans not yet uploaded (only after the staff member has confirmed it)
+  signOut(options?: { dropQueued?: boolean }): Promise<void>;
   selectEvent(event: GateEvent | null): void;
 }
 
@@ -29,14 +36,26 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [staff, setStaff] = useState<Staff | null>(null);
   const [event, setEvent] = useState<GateEvent | null>(null);
   const [signOutReason, setSignOutReason] = useState<string | null>(null);
+  const [resumeEvent, setResumeEvent] = useState(false);
 
-  // Forget the login, on the phone and in memory
+  // Forget the login, on the phone and in memory. Saved guest lists and queued scans stay, so a scanner
+  // whose login expired mid-shift loses nothing: the queue uploads once they sign in again.
   async function clear() {
     await SecureStore.deleteItemAsync(TOKEN_KEY);
     await SecureStore.deleteItemAsync(STAFF_KEY);
+    await saveSelectedEvent(null).catch(() => {});
     setToken(null);
     setStaff(null);
     setEvent(null);
+  }
+
+  // The event that was open when the app closed, if any
+  async function restoreEvent() {
+    const saved = await getSavedEvent().catch(() => null);
+    if (saved) {
+      setEvent(saved);
+      setResumeEvent(true);
+    }
   }
 
   // On start-up: load the saved login and check it with the server (GET /api/gate/me)
@@ -47,6 +66,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
       try {
         const me = await api.getMe(saved);
+        await restoreEvent();
         setToken(saved);
         setStaff(me);
       } catch (e) {
@@ -58,6 +78,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           // No connection (or a server problem): we can't check now, so keep the saved login.
           // If it turns out to be invalid, the next request will sign the app out.
           const savedStaff = await SecureStore.getItemAsync(STAFF_KEY);
+          await restoreEvent();
           setToken(saved);
           setStaff(savedStaff ? JSON.parse(savedStaff) : null);
         }
@@ -85,6 +106,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     staff,
     event,
     signOutReason,
+    resumeEvent,
+    consumeResume: () => setResumeEvent(false),
     async signIn(t, s) {
       await SecureStore.setItemAsync(TOKEN_KEY, t);
       await SecureStore.setItemAsync(STAFF_KEY, JSON.stringify(s));
@@ -92,11 +115,16 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setToken(t);
       setStaff(s);
     },
-    async signOut() {
+    async signOut({ dropQueued = false } = {}) {
+      // A deliberate sign-out: the next person on this phone shouldn't see this staff member's lists
+      await clearOnSignOut({ dropQueued }).catch((e) => console.warn('Could not clear saved lists', e));
       await clear();
       setSignOutReason(null);
     },
-    selectEvent: setEvent,
+    selectEvent(e) {
+      setEvent(e);
+      saveSelectedEvent(e).catch((err) => console.warn('Could not save the selected event', err));
+    },
   };
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

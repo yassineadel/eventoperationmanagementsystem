@@ -105,6 +105,13 @@ export default function EventPage() {
           {e.staffAssignments.length ? <div className="cx-list">{e.staffAssignments.map((a) => <div key={a.id} className="cx-list-row"><span className="cx-strong">{a.staff.fullName}</span><span className="cx-muted cx-mono">{a.staff.username}</span></div>)}</div>
             : <Empty>No scanner staff assigned yet.</Empty>}
         </Card>
+        <Card title="Offline admissions to review">
+          <p className="cx-muted cx-small" style={{ marginTop: 0 }}>{num(e.stats.offlineScans)} scan{e.stats.offlineScans === 1 ? '' : 's'} recorded by phones while offline. Listed here: guests let in offline with a ticket already used, refunded or cancelled.</p>
+          {e.gateConflicts.length ? <div className="cx-list">{e.gateConflicts.map((c) => <div key={c.id} className="cx-list-row">
+            <span className="cx-two"><span>{c.ticket ? <Link className="cx-strong" to={`/admin/tickets/${c.ticket.id}`}>{c.ticket.attendeeName}</Link> : <span className="cx-strong">Unknown QR code</span>} <Badge value="CONFLICT" label={c.rejectReason ? title(c.rejectReason) : 'Conflict'} /></span>
+              <span className="cx-muted cx-small">{c.staff.fullName} · {title(c.method)} · {dateTime(c.scannedAt)}</span></span>
+          </div>)}</div> : <Empty>No conflicts.</Empty>}
+        </Card>
       </div>
     </div>
 

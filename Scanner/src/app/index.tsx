@@ -1,5 +1,5 @@
 // Login screen. Staff accounts are created by the app administrator; there is no sign-up (FR-APP-01).
-import { router } from 'expo-router';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
@@ -8,6 +8,7 @@ import { getDeviceId, useSession } from '@/lib/session';
 import { colors } from '@/lib/theme';
 
 export default function LoginScreen() {
+  const router = useRouter();
   const { signIn, signOutReason } = useSession();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');

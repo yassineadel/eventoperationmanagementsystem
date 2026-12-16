@@ -1,4 +1,4 @@
-// Shapes shared by the mock API and, later, the real gate API.
+// Shapes shared with the backend gate API (Backend/src/modules/gate).
 // Kept in line with the backend schema (StaffAccount, ScanRecord, ScanRejectReason).
 
 export type RejectReason =
@@ -48,12 +48,46 @@ export type ScanResponse =
       usedAt?: string; // ISO date, sent for ALREADY_USED: when the ticket was admitted
     };
 
-export interface Guest {
-  ticketId: string;
+export type TicketStatus = 'VALID' | 'USED' | 'REFUNDED' | 'VOID';
+
+// One ticket of the guest list the phone saves for offline scanning.
+// The QR code itself never reaches the phone, only its SHA-256 hash.
+export interface ManifestTicket {
+  id: string;
+  qrHash: string;
   attendeeName: string;
   category: string;
   seat?: string;
-  admitted: boolean;
+  status: TicketStatus;
+  usedAt: string | null;
+}
+
+// GET /api/gate/events/:eventId/manifest
+export interface Manifest {
+  eventId: string;
+  eventStatus: 'DRAFT' | 'PUBLISHED' | 'CANCELLED';
+  generatedAt: string; // sent back as `since` on the next refresh
+  full: boolean; // false: only the tickets changed since `since`
+  tickets: ManifestTicket[];
+}
+
+// A scan made with no connection, waiting in the phone's queue (POST /api/gate/scans/sync)
+export type OfflineScan = {
+  clientScanId: string;
+  eventId: string;
+  scannedAt: string; // ISO date, when the guest was at the gate
+  localResult: 'ACCEPTED' | 'REJECTED'; // what the phone showed
+  localReason?: RejectReason;
+} & ({ method: 'QR'; code: string } | { method: 'MANUAL'; ticketId: string });
+
+export type OfflineScanOutcome =
+  | { clientScanId: string; status: 'SAVED' | 'DUPLICATE'; result: 'ACCEPTED' | 'REJECTED'; conflict: boolean }
+  | { clientScanId: string; status: 'REFUSED'; message: string };
+
+export interface ManualAdmitRequest {
+  clientScanId: string;
+  eventId: string;
+  ticketId: string;
 }
 
 export interface GateApi {
@@ -61,6 +95,7 @@ export interface GateApi {
   getMe(token: string): Promise<Staff>;
   getAssignedEvents(token: string): Promise<GateEvent[]>;
   scan(token: string, req: ScanRequest): Promise<ScanResponse>;
-  getGuestList(token: string, eventId: string): Promise<Guest[]>;
-  admitManually(token: string, eventId: string, ticketId: string, clientScanId: string): Promise<ScanResponse>;
+  admitManually(token: string, req: ManualAdmitRequest): Promise<ScanResponse>;
+  getManifest(token: string, eventId: string, since?: string): Promise<Manifest>;
+  syncScans(token: string, scans: OfflineScan[]): Promise<OfflineScanOutcome[]>;
 }

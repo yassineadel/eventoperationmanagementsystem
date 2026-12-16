@@ -1,17 +1,15 @@
-import { httpGetAssignedEvents, httpGetMe, httpLogin, httpScan } from './http';
-import { mockApi } from './mock';
+import { httpAdmitManually, httpGetAssignedEvents, httpGetManifest, httpGetMe, httpLogin, httpScan, httpSyncScans } from './http';
 import type { GateApi } from './types';
 
-// Real backend for login, events and scanning.
-// The guest list and manual admission have no backend yet, so they still use demo data
-// (the guest list screen says so clearly).
+// The real backend for everything: login, events, scanning, manual admission and the offline guest list.
 export const api: GateApi = {
   login: httpLogin,
   getMe: httpGetMe,
   getAssignedEvents: httpGetAssignedEvents,
   scan: httpScan,
-  getGuestList: mockApi.getGuestList,
-  admitManually: mockApi.admitManually,
+  admitManually: httpAdmitManually,
+  getManifest: httpGetManifest,
+  syncScans: httpSyncScans,
 };
 
 export { ApiError, NetworkError, SignedOutError, setSignedOutHandler } from './http';
