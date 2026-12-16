@@ -39,9 +39,11 @@ app.use(
   })
 )
 
-// General limit for everything except gate scans: scanners at one venue often share one IP,
-// so scans have their own per-staff limit instead (scanLimiter in gate.routes.ts)
-app.use((req, res, next) => (req.path === '/api/gate/scan' ? next() : generalLimiter(req, res, next)))
+// General limit for everything except the signed-in gate app: scanners at one venue often share one IP,
+// and each phone also refreshes its offline guest list every minute, so those requests have their own
+// per-staff limit instead (scanLimiter in gate.routes.ts). The gate login stays under the general limit.
+const ownGateLimit = (path: string) => path.startsWith('/api/gate/') && path !== '/api/gate/login'
+app.use((req, res, next) => (ownGateLimit(req.path) ? next() : generalLimiter(req, res, next)))
 app.use(cookieParser())
 app.use('/api', browserWrites(env.FRONTEND_URL))
 
@@ -50,6 +52,8 @@ app.use('/api/uploads', uploadRoutes)
 
 // Keep the signed Stripe webhook bytes intact. Apply the smaller limit elsewhere.
 app.use('/api/payments/stripe/webhook', express.raw({ type: 'application/json', limit: '1mb' }))
+// A phone back online uploads its queued offline scans in one batch (up to 200, about 60 KiB).
+app.use('/api/gate/scans/sync', express.json({ limit: '128kb' }))
 app.use(express.json({ limit: '10kb' }))
 app.use('/api', apiInput)
 

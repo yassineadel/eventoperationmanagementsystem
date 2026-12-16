@@ -52,6 +52,14 @@ const envSchema = z.object({
   // database, not 429s. Ignored in production (see rateLimit.middleware.ts).
   // Only the exact word "true" turns it on; unset or empty lines count as off.
   PERF_TEST: z.string().optional().transform((value) => value?.trim() === 'true'),
+  // Gate app: only events created on or after this moment reach the scanner app (events list, guest-list
+  // download, scanning and sync). Events already on the website before the app shipped stay out of it.
+  // ISO date with offset, e.g. 2026-12-17T00:00:00+02:00. Unset or empty: no cutoff.
+  GATE_EVENTS_FROM: z
+    .string()
+    .optional()
+    .transform((value) => value?.trim() || undefined)
+    .pipe(z.iso.datetime({ offset: true }).transform((value) => new Date(value)).optional()),
 }).superRefine((settings, ctx) => {
   if (settings.NODE_ENV !== 'production') return
   for (const key of ['FRONTEND_URL', 'GOOGLE_CALLBACK_URL'] as const) {

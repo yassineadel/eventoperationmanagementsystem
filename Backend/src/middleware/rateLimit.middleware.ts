@@ -24,8 +24,8 @@ export const gateLoginLimiter = rateLimit({
 })
 
 /**
- * For gate scans: 1000 per minute per staff member, not per IP, because many scanners
- * at one venue can share one IP. Counts by req.gate.staffId, so it must run after protectGate.
+ * For the signed-in gate app (scans, guest-list refreshes, sync): 1000 per minute per staff member,
+ * not per IP, because many scanners at one venue can share one IP. Counts by req.gate.staffId, so it must run after protectGate.
  */
 export const scanLimiter = rateLimit({
   windowMs: 60 * 1000,
