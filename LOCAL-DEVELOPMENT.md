@@ -45,15 +45,17 @@ DIRECT_URL="postgresql://USER:PASSWORD@localhost:5432/DBNAME"
 **Supabase**: copy both strings from the dashboard (**Connect** button) and add the options shown.
 
 ```env
-# Transaction pooler, port 6543
-DATABASE_URL="postgresql://postgres.PROJECT_REF:PASSWORD@aws-0-REGION.pooler.supabase.com:6543/postgres?pgbouncer=true&connection_limit=15&sslmode=require"
+# Session pooler, port 5432. connection_limit = your Supabase pool size (15 on the free plan)
+DATABASE_URL="postgresql://postgres.PROJECT_REF:PASSWORD@aws-0-REGION.pooler.supabase.com:5432/postgres?connection_limit=15&pool_timeout=20&sslmode=require"
 # Session pooler, port 5432 (or the direct connection, if your network supports IPv6)
 DIRECT_URL="postgresql://postgres.PROJECT_REF:PASSWORD@aws-0-REGION.pooler.supabase.com:5432/postgres?sslmode=require"
 ```
 
-Why: on the free plan the Session pooler (port 5432) accepts only a few clients at once. When many buyers arrive together, Prisma opens more connections than that, and some requests fail with `EMAXCONNSESSION` instead of getting a normal "sold out" answer. The Transaction pooler (port 6543) lends a real database connection to a client only for the length of one transaction, so many more clients can share the same connections; extra requests wait their turn. `pgbouncer=true` makes Prisma stop using prepared statements, which the Transaction pooler does not support. `connection_limit` sets how many connections Prisma opens; 15 matches the free plan's pool size (see **Database → Settings → Connection pooling**).
+Why (measured with the Performance Lab's pool size sweep, see [Performance/HOW-IT-WORKS.md](Performance/HOW-IT-WORKS.md)): the **Session pooler** answers a query in one round trip (about 75 ms from the development machine to eu-west-1). Set `connection_limit` to your Supabase pool size (**Database → Settings → Connection pooling**, 15 on the free plan). With 100 visitors at once, that served 58 req/s with 0 errors, against 20 req/s at the old limit of 5. Asking for more than the pool size doesn't add capacity: the pooler refuses the extra clients with `EMAXCONNSESSION`. The pool is shared by every process, so run migrations and seeds with the backend stopped, or give them a smaller `connection_limit`.
 
-The app is safe on the Transaction pooler because everything it does that depends on the connection lasts only for one transaction: the hold functions use `pg_advisory_xact_lock`, `guardTx` sets its timeouts with `set_config(..., true)` (this transaction only), and there are no session-level `SET`, `LISTEN/NOTIFY`, session advisory locks or temporary tables. If you add one of those, it will not work through port 6543.
+The **Transaction pooler** (port 6543, `pgbouncer=true`) accepts far more clients, because it lends a real connection only for one transaction. But Prisma must then skip prepared statements, which costs about 5 round trips per query (≈ 380 ms instead of ≈ 75 ms). In the sweep it was 4–9× slower at every connection limit. Use it only when you run many backend instances (for example serverless) whose combined connections would exceed the pool size.
+
+The app is also safe on the Transaction pooler because everything it does that depends on the connection lasts only for one transaction: the hold functions use `pg_advisory_xact_lock`, `guardTx` sets its timeouts with `set_config(..., true)` (this transaction only), and there are no session-level `SET`, `LISTEN/NOTIFY`, session advisory locks or temporary tables. If you add one of those, it will not work through port 6543.
 
 ## Payments (Stripe test mode)
 

@@ -1,0 +1,467 @@
+{
+  "id": "2026-12-08T23-29-12-076Z",
+  "label": "spike 2",
+  "startedAt": "2026-12-08T23:29:12.076Z",
+  "finishedAt": "2026-12-08T23:30:01.320Z",
+  "status": "completed",
+  "plan": {
+    "suites": [
+      "db"
+    ],
+    "levels": [
+      "spike"
+    ]
+  },
+  "environment": {
+    "database": {
+      "host": "***.pooler.supabase.com",
+      "port": "5432",
+      "local": false,
+      "connectionLimit": "15",
+      "pgbouncer": false,
+      "mode": "session"
+    },
+    "nodeEnv": "development",
+    "perfTestFlag": false,
+    "node": "v24.22.2",
+    "platform": "Windows_NT 10.0.26300",
+    "cpus": 20
+  },
+  "levels": {
+    "spike": {
+      "id": "spike",
+      "label": "Spike",
+      "users": 250,
+      "durationMs": 30000,
+      "warmupMs": 5000,
+      "description": "250 visitors in the same second"
+    }
+  },
+  "warnings": [],
+  "results": [
+    {
+      "suite": "db",
+      "level": "spike",
+      "users": 250,
+      "wallMs": 37068,
+      "aborted": false,
+      "totals": {
+        "count": 1827,
+        "ok": 1759,
+        "errors": 68,
+        "errorRate": 3.7,
+        "rps": 49.3,
+        "min": 87,
+        "avg": 4464.8,
+        "p50": 3037.7,
+        "p90": 8143.8,
+        "p95": 8679.1,
+        "p99": 8976.3,
+        "max": 9077.3
+      },
+      "scenarios": [
+        {
+          "id": "db.ping",
+          "label": "Round trip only (SELECT 1)",
+          "count": 399,
+          "ok": 391,
+          "errors": 8,
+          "errorRate": 2,
+          "rps": 10.8,
+          "min": 87,
+          "avg": 2286.3,
+          "p50": 2367.4,
+          "p90": 2985.5,
+          "p95": 3105.9,
+          "p99": 3187.6,
+          "max": 3230.7,
+          "errorReasons": {
+            "Pooler refused: max clients reached": 8
+          }
+        },
+        {
+          "id": "db.listEvents",
+          "label": "Event listing, soonest first",
+          "count": 424,
+          "ok": 404,
+          "errors": 20,
+          "errorRate": 4.7,
+          "rps": 11.4,
+          "min": 4239.6,
+          "avg": 7317.7,
+          "p50": 7161.1,
+          "p90": 8702.1,
+          "p95": 8889,
+          "p99": 9001.3,
+          "max": 9059.3,
+          "errorReasons": {
+            "Pooler refused: max clients reached": 20
+          }
+        },
+        {
+          "id": "db.listEvents.popular",
+          "label": "Event listing, most popular",
+          "count": 329,
+          "ok": 310,
+          "errors": 19,
+          "errorRate": 5.8,
+          "rps": 8.9,
+          "min": 4259.3,
+          "avg": 7579.6,
+          "p50": 8044.6,
+          "p90": 8788.8,
+          "p95": 8895,
+          "p99": 9002.7,
+          "max": 9077.3,
+          "errorReasons": {
+            "Pooler refused: max clients reached": 19
+          }
+        },
+        {
+          "id": "db.eventById",
+          "label": "One event with venue and tickets",
+          "count": 324,
+          "ok": 315,
+          "errors": 9,
+          "errorRate": 2.8,
+          "rps": 8.7,
+          "min": 255.4,
+          "avg": 2765.2,
+          "p50": 2987.9,
+          "p90": 3155.9,
+          "p95": 3324.7,
+          "p99": 3406.7,
+          "max": 3521,
+          "errorReasons": {
+            "Pooler refused: max clients reached": 9
+          }
+        },
+        {
+          "id": "db.venues",
+          "label": "All venues",
+          "count": 351,
+          "ok": 339,
+          "errors": 12,
+          "errorRate": 3.4,
+          "rps": 9.5,
+          "min": 180.3,
+          "avg": 2308.7,
+          "p50": 2406.3,
+          "p90": 2962.7,
+          "p95": 3104.5,
+          "p99": 3199.4,
+          "max": 3240.2,
+          "errorReasons": {
+            "Pooler refused: max clients reached": 12
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "t": 0,
+          "count": 56,
+          "errors": 0,
+          "avg": 507.9,
+          "p50": 512.8,
+          "p95": 926.2
+        },
+        {
+          "t": 1,
+          "count": 59,
+          "errors": 3,
+          "avg": 1505,
+          "p50": 1490.9,
+          "p95": 1963.8
+        },
+        {
+          "t": 2,
+          "count": 56,
+          "errors": 0,
+          "avg": 2344.6,
+          "p50": 2373.5,
+          "p95": 2638.9
+        },
+        {
+          "t": 3,
+          "count": 67,
+          "errors": 3,
+          "avg": 1956.8,
+          "p50": 1962.3,
+          "p95": 2271.3
+        },
+        {
+          "t": 4,
+          "count": 40,
+          "errors": 0,
+          "avg": 3228.2,
+          "p50": 4240.5,
+          "p95": 4764.5
+        },
+        {
+          "t": 5,
+          "count": 50,
+          "errors": 3,
+          "avg": 4476.1,
+          "p50": 5332.6,
+          "p95": 5945.7
+        },
+        {
+          "t": 6,
+          "count": 54,
+          "errors": 3,
+          "avg": 5205.2,
+          "p50": 6209.6,
+          "p95": 6926.7
+        },
+        {
+          "t": 7,
+          "count": 35,
+          "errors": 0,
+          "avg": 5750.2,
+          "p50": 7158.3,
+          "p95": 7469.8
+        },
+        {
+          "t": 8,
+          "count": 38,
+          "errors": 3,
+          "avg": 5284,
+          "p50": 3422.3,
+          "p95": 7645.7
+        },
+        {
+          "t": 9,
+          "count": 36,
+          "errors": 0,
+          "avg": 5071,
+          "p50": 3087.1,
+          "p95": 7675.6
+        },
+        {
+          "t": 10,
+          "count": 40,
+          "errors": 3,
+          "avg": 5506.7,
+          "p50": 7663.2,
+          "p95": 7916.9
+        },
+        {
+          "t": 11,
+          "count": 48,
+          "errors": 3,
+          "avg": 5239.9,
+          "p50": 2735.2,
+          "p95": 8230.7
+        },
+        {
+          "t": 12,
+          "count": 40,
+          "errors": 0,
+          "avg": 5747.1,
+          "p50": 8267.3,
+          "p95": 8396.8
+        },
+        {
+          "t": 13,
+          "count": 53,
+          "errors": 3,
+          "avg": 6041.4,
+          "p50": 8027.2,
+          "p95": 8332.9
+        },
+        {
+          "t": 14,
+          "count": 52,
+          "errors": 2,
+          "avg": 6315.6,
+          "p50": 8006.5,
+          "p95": 8109.8
+        },
+        {
+          "t": 15,
+          "count": 42,
+          "errors": 1,
+          "avg": 5942.6,
+          "p50": 7953.2,
+          "p95": 8181.6
+        },
+        {
+          "t": 16,
+          "count": 40,
+          "errors": 3,
+          "avg": 5626.2,
+          "p50": 7963,
+          "p95": 8085.7
+        },
+        {
+          "t": 17,
+          "count": 37,
+          "errors": 1,
+          "avg": 5575.1,
+          "p50": 3134.7,
+          "p95": 8138.8
+        },
+        {
+          "t": 18,
+          "count": 48,
+          "errors": 2,
+          "avg": 4737.5,
+          "p50": 3008.8,
+          "p95": 8147.2
+        },
+        {
+          "t": 19,
+          "count": 50,
+          "errors": 3,
+          "avg": 4614.6,
+          "p50": 2950.4,
+          "p95": 8384.8
+        },
+        {
+          "t": 20,
+          "count": 52,
+          "errors": 0,
+          "avg": 4519.4,
+          "p50": 2946.7,
+          "p95": 8631.2
+        },
+        {
+          "t": 21,
+          "count": 69,
+          "errors": 3,
+          "avg": 4633.7,
+          "p50": 2944.8,
+          "p95": 8715.9
+        },
+        {
+          "t": 22,
+          "count": 75,
+          "errors": 3,
+          "avg": 5236.4,
+          "p50": 2999.5,
+          "p95": 8885
+        },
+        {
+          "t": 23,
+          "count": 69,
+          "errors": 1,
+          "avg": 5228.8,
+          "p50": 3147.8,
+          "p95": 8956.9
+        },
+        {
+          "t": 24,
+          "count": 76,
+          "errors": 2,
+          "avg": 4667,
+          "p50": 3199.4,
+          "p95": 9029
+        },
+        {
+          "t": 25,
+          "count": 65,
+          "errors": 2,
+          "avg": 3372.4,
+          "p50": 2833.1,
+          "p95": 8702.1
+        },
+        {
+          "t": 26,
+          "count": 65,
+          "errors": 2,
+          "avg": 2343.3,
+          "p50": 2333.5,
+          "p95": 2688.3
+        },
+        {
+          "t": 27,
+          "count": 60,
+          "errors": 2,
+          "avg": 2153.4,
+          "p50": 1946.8,
+          "p95": 2168.5
+        },
+        {
+          "t": 28,
+          "count": 51,
+          "errors": 2,
+          "avg": 3748.2,
+          "p50": 1790.1,
+          "p95": 7217.5
+        },
+        {
+          "t": 29,
+          "count": 54,
+          "errors": 1,
+          "avg": 4987.4,
+          "p50": 6930.2,
+          "p95": 7131.1
+        },
+        {
+          "t": 30,
+          "count": 53,
+          "errors": 3,
+          "avg": 5460.8,
+          "p50": 6805.6,
+          "p95": 6985.4
+        },
+        {
+          "t": 31,
+          "count": 40,
+          "errors": 1,
+          "avg": 5205.3,
+          "p50": 6762.7,
+          "p95": 6939.8
+        },
+        {
+          "t": 32,
+          "count": 39,
+          "errors": 2,
+          "avg": 5057,
+          "p50": 6945,
+          "p95": 7141.1
+        },
+        {
+          "t": 33,
+          "count": 33,
+          "errors": 2,
+          "avg": 6796.3,
+          "p50": 6752.5,
+          "p95": 6988.3
+        },
+        {
+          "t": 34,
+          "count": 37,
+          "errors": 2,
+          "avg": 6714.5,
+          "p50": 6737.2,
+          "p95": 6946.6
+        },
+        {
+          "t": 35,
+          "count": 45,
+          "errors": 2,
+          "avg": 6264.4,
+          "p50": 6270.4,
+          "p95": 6469.5
+        },
+        {
+          "t": 36,
+          "count": 2,
+          "errors": 1,
+          "avg": 6108.8,
+          "p50": 6108.8,
+          "p95": 6108.8
+        },
+        {
+          "t": 37,
+          "count": 1,
+          "errors": 1,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        }
+      ]
+    }
+  ]
+}

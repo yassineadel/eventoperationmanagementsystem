@@ -1,0 +1,5098 @@
+{
+  "id": "2026-12-08T22-37-49-293Z",
+  "label": "Pool sweep",
+  "startedAt": "2026-12-08T22:37:49.293Z",
+  "finishedAt": "2026-12-08T22:48:48.514Z",
+  "status": "completed",
+  "plan": {
+    "suites": [
+      "db"
+    ],
+    "levels": [
+      "heavy"
+    ],
+    "sweep": {
+      "limits": [
+        5,
+        10,
+        15,
+        30,
+        60,
+        100
+      ],
+      "modes": [
+        "session",
+        "transaction"
+      ]
+    }
+  },
+  "environment": {
+    "database": {
+      "host": "***.pooler.supabase.com",
+      "port": "6543",
+      "local": false,
+      "connectionLimit": "30",
+      "pgbouncer": true,
+      "mode": "transaction"
+    },
+    "nodeEnv": "development",
+    "perfTestFlag": false,
+    "node": "v24.22.2",
+    "platform": "Windows_NT 10.0.26300",
+    "cpus": 20
+  },
+  "levels": {
+    "heavy": {
+      "id": "heavy",
+      "label": "Heavy",
+      "users": 100,
+      "durationMs": 30000,
+      "warmupMs": 5000,
+      "description": "100 visitors at once, a big on-sale"
+    }
+  },
+  "warnings": [],
+  "results": [
+    {
+      "suite": "db",
+      "pool": 5,
+      "mode": "session",
+      "level": "heavy",
+      "users": 100,
+      "wallMs": 34801,
+      "aborted": false,
+      "totals": {
+        "count": 686,
+        "ok": 686,
+        "errors": 0,
+        "errorRate": 0,
+        "rps": 19.7,
+        "min": 181.1,
+        "avg": 4707.8,
+        "p50": 3248.6,
+        "p90": 8427.4,
+        "p95": 8896.8,
+        "p99": 10136.1,
+        "max": 10397.9
+      },
+      "scenarios": [
+        {
+          "id": "db.ping",
+          "label": "Round trip only (SELECT 1)",
+          "count": 152,
+          "ok": 152,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 4.4,
+          "min": 181.1,
+          "avg": 2631.1,
+          "p50": 2413.3,
+          "p90": 4079.6,
+          "p95": 4744.7,
+          "p99": 5237.6,
+          "max": 5305.5,
+          "errorReasons": {}
+        },
+        {
+          "id": "db.listEvents",
+          "label": "Event listing, soonest first",
+          "count": 154,
+          "ok": 154,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 4.4,
+          "min": 4833.5,
+          "avg": 7500.9,
+          "p50": 7457.8,
+          "p90": 9326,
+          "p95": 10026.7,
+          "p99": 10261.5,
+          "max": 10370.4,
+          "errorReasons": {}
+        },
+        {
+          "id": "db.listEvents.popular",
+          "label": "Event listing, most popular",
+          "count": 120,
+          "ok": 120,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 3.4,
+          "min": 6288.9,
+          "avg": 7880.9,
+          "p50": 7630.1,
+          "p90": 8849.2,
+          "p95": 9659.5,
+          "p99": 10186.1,
+          "max": 10397.9,
+          "errorReasons": {}
+        },
+        {
+          "id": "db.eventById",
+          "label": "One event with venue and tickets",
+          "count": 120,
+          "ok": 120,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 3.4,
+          "min": 531.5,
+          "avg": 2903.7,
+          "p50": 2836.3,
+          "p90": 3345.5,
+          "p95": 3975.1,
+          "p99": 5292.6,
+          "max": 5668.7,
+          "errorReasons": {}
+        },
+        {
+          "id": "db.venues",
+          "label": "All venues",
+          "count": 140,
+          "ok": 140,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 4,
+          "min": 362.7,
+          "avg": 2716.4,
+          "p50": 2664.5,
+          "p90": 3998.7,
+          "p95": 4744.3,
+          "p99": 5276,
+          "max": 5292.7,
+          "errorReasons": {}
+        }
+      ],
+      "timeline": [
+        {
+          "t": 0,
+          "count": 10,
+          "errors": 0,
+          "avg": 554,
+          "p50": 529.8,
+          "p95": 898.8
+        },
+        {
+          "t": 1,
+          "count": 9,
+          "errors": 0,
+          "avg": 1482.4,
+          "p50": 1463.1,
+          "p95": 1842.8
+        },
+        {
+          "t": 2,
+          "count": 14,
+          "errors": 0,
+          "avg": 2374.8,
+          "p50": 2184.1,
+          "p95": 2883.3
+        },
+        {
+          "t": 3,
+          "count": 12,
+          "errors": 0,
+          "avg": 3489.8,
+          "p50": 3497.9,
+          "p95": 3977.7
+        },
+        {
+          "t": 4,
+          "count": 10,
+          "errors": 0,
+          "avg": 4528.9,
+          "p50": 4530.4,
+          "p95": 4915.5
+        },
+        {
+          "t": 5,
+          "count": 9,
+          "errors": 0,
+          "avg": 5252.8,
+          "p50": 5276,
+          "p95": 5668.7
+        },
+        {
+          "t": 6,
+          "count": 17,
+          "errors": 0,
+          "avg": 4720.7,
+          "p50": 4744.3,
+          "p95": 5237.6
+        },
+        {
+          "t": 7,
+          "count": 24,
+          "errors": 0,
+          "avg": 3868.6,
+          "p50": 3294.9,
+          "p95": 7806.8
+        },
+        {
+          "t": 8,
+          "count": 22,
+          "errors": 0,
+          "avg": 6417.2,
+          "p50": 8247.8,
+          "p95": 8896.8
+        },
+        {
+          "t": 9,
+          "count": 23,
+          "errors": 0,
+          "avg": 6997,
+          "p50": 9137,
+          "p95": 9887.6
+        },
+        {
+          "t": 10,
+          "count": 20,
+          "errors": 0,
+          "avg": 7166.3,
+          "p50": 10026.7,
+          "p95": 10370.4
+        },
+        {
+          "t": 11,
+          "count": 14,
+          "errors": 0,
+          "avg": 5533,
+          "p50": 2805.4,
+          "p95": 9337.3
+        },
+        {
+          "t": 12,
+          "count": 14,
+          "errors": 0,
+          "avg": 5935.3,
+          "p50": 7844.2,
+          "p95": 8810.5
+        },
+        {
+          "t": 13,
+          "count": 17,
+          "errors": 0,
+          "avg": 4825.7,
+          "p50": 2866.3,
+          "p95": 7616.4
+        },
+        {
+          "t": 14,
+          "count": 20,
+          "errors": 0,
+          "avg": 4837.8,
+          "p50": 2430.2,
+          "p95": 7451.4
+        },
+        {
+          "t": 15,
+          "count": 23,
+          "errors": 0,
+          "avg": 5396.4,
+          "p50": 7457.8,
+          "p95": 7531.3
+        },
+        {
+          "t": 16,
+          "count": 21,
+          "errors": 0,
+          "avg": 6021,
+          "p50": 7486.2,
+          "p95": 7531.6
+        },
+        {
+          "t": 17,
+          "count": 21,
+          "errors": 0,
+          "avg": 5852.4,
+          "p50": 7490.6,
+          "p95": 7561.1
+        },
+        {
+          "t": 18,
+          "count": 15,
+          "errors": 0,
+          "avg": 5016.6,
+          "p50": 2954.1,
+          "p95": 7597.8
+        },
+        {
+          "t": 19,
+          "count": 13,
+          "errors": 0,
+          "avg": 4994,
+          "p50": 2883,
+          "p95": 7547.4
+        },
+        {
+          "t": 20,
+          "count": 19,
+          "errors": 0,
+          "avg": 4838.6,
+          "p50": 2867.6,
+          "p95": 7773.6
+        },
+        {
+          "t": 21,
+          "count": 20,
+          "errors": 0,
+          "avg": 4744.3,
+          "p50": 2821.9,
+          "p95": 7796.8
+        },
+        {
+          "t": 22,
+          "count": 23,
+          "errors": 0,
+          "avg": 4387.4,
+          "p50": 2847,
+          "p95": 8066.1
+        },
+        {
+          "t": 23,
+          "count": 30,
+          "errors": 0,
+          "avg": 4555.5,
+          "p50": 2759.1,
+          "p95": 8284.1
+        },
+        {
+          "t": 24,
+          "count": 24,
+          "errors": 0,
+          "avg": 5233.2,
+          "p50": 3072.1,
+          "p95": 8427.4
+        },
+        {
+          "t": 25,
+          "count": 32,
+          "errors": 0,
+          "avg": 5335.3,
+          "p50": 3148.5,
+          "p95": 8685.2
+        },
+        {
+          "t": 26,
+          "count": 31,
+          "errors": 0,
+          "avg": 5028.7,
+          "p50": 3304,
+          "p95": 8827.8
+        },
+        {
+          "t": 27,
+          "count": 28,
+          "errors": 0,
+          "avg": 2867.5,
+          "p50": 2804.6,
+          "p95": 3338.5
+        },
+        {
+          "t": 28,
+          "count": 26,
+          "errors": 0,
+          "avg": 2344.7,
+          "p50": 2323.5,
+          "p95": 2547.9
+        },
+        {
+          "t": 29,
+          "count": 25,
+          "errors": 0,
+          "avg": 1922.3,
+          "p50": 1906.8,
+          "p95": 2089.5
+        },
+        {
+          "t": 30,
+          "count": 24,
+          "errors": 0,
+          "avg": 3453.7,
+          "p50": 1676.5,
+          "p95": 7106.6
+        },
+        {
+          "t": 31,
+          "count": 24,
+          "errors": 0,
+          "avg": 5015,
+          "p50": 6705.1,
+          "p95": 6921.4
+        },
+        {
+          "t": 32,
+          "count": 16,
+          "errors": 0,
+          "avg": 6236.3,
+          "p50": 6509.9,
+          "p95": 6748.6
+        },
+        {
+          "t": 33,
+          "count": 19,
+          "errors": 0,
+          "avg": 6061.8,
+          "p50": 6018.5,
+          "p95": 6737.8
+        },
+        {
+          "t": 34,
+          "count": 17,
+          "errors": 0,
+          "avg": 5135.7,
+          "p50": 5085.7,
+          "p95": 5583.4
+        }
+      ]
+    },
+    {
+      "suite": "db",
+      "pool": 10,
+      "mode": "session",
+      "level": "heavy",
+      "users": 100,
+      "wallMs": 32975,
+      "aborted": false,
+      "totals": {
+        "count": 1245,
+        "ok": 1245,
+        "errors": 0,
+        "errorRate": 0,
+        "rps": 37.8,
+        "min": 75.7,
+        "avg": 2531.3,
+        "p50": 1759.4,
+        "p90": 4812.3,
+        "p95": 4997.9,
+        "p99": 5131.7,
+        "max": 5262.3
+      },
+      "scenarios": [
+        {
+          "id": "db.ping",
+          "label": "Round trip only (SELECT 1)",
+          "count": 260,
+          "ok": 260,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 7.9,
+          "min": 75.7,
+          "avg": 1296.5,
+          "p50": 1305.4,
+          "p90": 1736,
+          "p95": 1800.6,
+          "p99": 1853.6,
+          "max": 1902.1,
+          "errorReasons": {}
+        },
+        {
+          "id": "db.listEvents",
+          "label": "Event listing, soonest first",
+          "count": 274,
+          "ok": 274,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 8.3,
+          "min": 2685.3,
+          "avg": 4052.4,
+          "p50": 3893.6,
+          "p90": 4972.3,
+          "p95": 5095.1,
+          "p99": 5180.4,
+          "max": 5262.3,
+          "errorReasons": {}
+        },
+        {
+          "id": "db.listEvents.popular",
+          "label": "Event listing, most popular",
+          "count": 234,
+          "ok": 234,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 7.1,
+          "min": 2699.3,
+          "avg": 4290.9,
+          "p50": 4439.8,
+          "p90": 5026.9,
+          "p95": 5102.8,
+          "p99": 5182.9,
+          "max": 5199.5,
+          "errorReasons": {}
+        },
+        {
+          "id": "db.eventById",
+          "label": "One event with venue and tickets",
+          "count": 237,
+          "ok": 237,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 7.2,
+          "min": 256.6,
+          "avg": 1641.4,
+          "p50": 1713.1,
+          "p90": 1894.2,
+          "p95": 1920,
+          "p99": 1984.1,
+          "max": 2009.4,
+          "errorReasons": {}
+        },
+        {
+          "id": "db.venues",
+          "label": "All venues",
+          "count": 240,
+          "ok": 240,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 7.3,
+          "min": 76.5,
+          "avg": 1295.9,
+          "p50": 1319.8,
+          "p90": 1697,
+          "p95": 1747.7,
+          "p99": 1819.2,
+          "max": 1876.1,
+          "errorReasons": {}
+        }
+      ],
+      "timeline": [
+        {
+          "t": 0,
+          "count": 42,
+          "errors": 0,
+          "avg": 517.7,
+          "p50": 547.8,
+          "p95": 951.8
+        },
+        {
+          "t": 1,
+          "count": 40,
+          "errors": 0,
+          "avg": 1270.9,
+          "p50": 1201.1,
+          "p95": 1503.6
+        },
+        {
+          "t": 2,
+          "count": 33,
+          "errors": 0,
+          "avg": 1665.5,
+          "p50": 1202.1,
+          "p95": 2943.1
+        },
+        {
+          "t": 3,
+          "count": 34,
+          "errors": 0,
+          "avg": 2851.4,
+          "p50": 3234.2,
+          "p95": 3900.2
+        },
+        {
+          "t": 4,
+          "count": 29,
+          "errors": 0,
+          "avg": 3018.6,
+          "p50": 4051,
+          "p95": 4309.6
+        },
+        {
+          "t": 5,
+          "count": 29,
+          "errors": 0,
+          "avg": 3047.7,
+          "p50": 4298.6,
+          "p95": 4410.8
+        },
+        {
+          "t": 6,
+          "count": 27,
+          "errors": 0,
+          "avg": 2900,
+          "p50": 1498.1,
+          "p95": 4654.7
+        },
+        {
+          "t": 7,
+          "count": 29,
+          "errors": 0,
+          "avg": 3482.3,
+          "p50": 4676.8,
+          "p95": 4812.3
+        },
+        {
+          "t": 8,
+          "count": 37,
+          "errors": 0,
+          "avg": 3828.9,
+          "p50": 4754.4,
+          "p95": 4984.5
+        },
+        {
+          "t": 9,
+          "count": 24,
+          "errors": 0,
+          "avg": 3509.3,
+          "p50": 4650.9,
+          "p95": 4852
+        },
+        {
+          "t": 10,
+          "count": 29,
+          "errors": 0,
+          "avg": 3009.9,
+          "p50": 1754.7,
+          "p95": 4884.8
+        },
+        {
+          "t": 11,
+          "count": 32,
+          "errors": 0,
+          "avg": 2709.8,
+          "p50": 1760.7,
+          "p95": 5102.3
+        },
+        {
+          "t": 12,
+          "count": 50,
+          "errors": 0,
+          "avg": 2979.2,
+          "p50": 1801.8,
+          "p95": 5135.5
+        },
+        {
+          "t": 13,
+          "count": 54,
+          "errors": 0,
+          "avg": 3053.6,
+          "p50": 1908.1,
+          "p95": 5095.1
+        },
+        {
+          "t": 14,
+          "count": 55,
+          "errors": 0,
+          "avg": 1854.5,
+          "p50": 1627.1,
+          "p95": 5171
+        },
+        {
+          "t": 15,
+          "count": 48,
+          "errors": 0,
+          "avg": 1053.6,
+          "p50": 1047,
+          "p95": 1289.4
+        },
+        {
+          "t": 16,
+          "count": 39,
+          "errors": 0,
+          "avg": 2454.5,
+          "p50": 3626.7,
+          "p95": 3858.3
+        },
+        {
+          "t": 17,
+          "count": 37,
+          "errors": 0,
+          "avg": 2772.9,
+          "p50": 3526.4,
+          "p95": 3631.5
+        },
+        {
+          "t": 18,
+          "count": 28,
+          "errors": 0,
+          "avg": 2735.5,
+          "p50": 3604.6,
+          "p95": 3778.4
+        },
+        {
+          "t": 19,
+          "count": 37,
+          "errors": 0,
+          "avg": 2470,
+          "p50": 1490.6,
+          "p95": 4011.3
+        },
+        {
+          "t": 20,
+          "count": 37,
+          "errors": 0,
+          "avg": 2922.3,
+          "p50": 3969.7,
+          "p95": 4109.8
+        },
+        {
+          "t": 21,
+          "count": 36,
+          "errors": 0,
+          "avg": 3195,
+          "p50": 3951.4,
+          "p95": 4070.3
+        },
+        {
+          "t": 22,
+          "count": 25,
+          "errors": 0,
+          "avg": 2911,
+          "p50": 3959.2,
+          "p95": 4151.1
+        },
+        {
+          "t": 23,
+          "count": 28,
+          "errors": 0,
+          "avg": 2742.6,
+          "p50": 1876.1,
+          "p95": 4502.8
+        },
+        {
+          "t": 24,
+          "count": 38,
+          "errors": 0,
+          "avg": 2592.7,
+          "p50": 1869,
+          "p95": 4780.4
+        },
+        {
+          "t": 25,
+          "count": 53,
+          "errors": 0,
+          "avg": 2948.1,
+          "p50": 1733.4,
+          "p95": 5003.5
+        },
+        {
+          "t": 26,
+          "count": 60,
+          "errors": 0,
+          "avg": 2848.5,
+          "p50": 1791.6,
+          "p95": 5120
+        },
+        {
+          "t": 27,
+          "count": 53,
+          "errors": 0,
+          "avg": 1405.9,
+          "p50": 1354.6,
+          "p95": 1685.6
+        },
+        {
+          "t": 28,
+          "count": 43,
+          "errors": 0,
+          "avg": 1300.9,
+          "p50": 919.7,
+          "p95": 3738.7
+        },
+        {
+          "t": 29,
+          "count": 39,
+          "errors": 0,
+          "avg": 2696.5,
+          "p50": 3472.6,
+          "p95": 3661.6
+        },
+        {
+          "t": 30,
+          "count": 36,
+          "errors": 0,
+          "avg": 2770.3,
+          "p50": 3542.6,
+          "p95": 3686
+        },
+        {
+          "t": 31,
+          "count": 28,
+          "errors": 0,
+          "avg": 3105.7,
+          "p50": 3682.8,
+          "p95": 3775.4
+        },
+        {
+          "t": 32,
+          "count": 36,
+          "errors": 0,
+          "avg": 3291.6,
+          "p50": 3287,
+          "p95": 3686.9
+        }
+      ]
+    },
+    {
+      "suite": "db",
+      "pool": 15,
+      "mode": "session",
+      "level": "heavy",
+      "users": 100,
+      "wallMs": 32185,
+      "aborted": false,
+      "totals": {
+        "count": 1883,
+        "ok": 1883,
+        "errors": 0,
+        "errorRate": 0,
+        "rps": 58.5,
+        "min": 76,
+        "avg": 1653.2,
+        "p50": 1117.6,
+        "p90": 2845.5,
+        "p95": 2927.2,
+        "p99": 3138,
+        "max": 3294.8
+      },
+      "scenarios": [
+        {
+          "id": "db.ping",
+          "label": "Round trip only (SELECT 1)",
+          "count": 380,
+          "ok": 380,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 11.8,
+          "min": 76,
+          "avg": 843.6,
+          "p50": 858.5,
+          "p90": 1073,
+          "p95": 1145.5,
+          "p99": 1252.1,
+          "max": 1260.3,
+          "errorReasons": {}
+        },
+        {
+          "id": "db.listEvents",
+          "label": "Event listing, soonest first",
+          "count": 394,
+          "ok": 394,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 12.2,
+          "min": 1718.5,
+          "avg": 2662.3,
+          "p50": 2677.1,
+          "p90": 2931.8,
+          "p95": 3023.3,
+          "p99": 3178.7,
+          "max": 3294.8,
+          "errorReasons": {}
+        },
+        {
+          "id": "db.listEvents.popular",
+          "label": "Event listing, most popular",
+          "count": 394,
+          "ok": 394,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 12.2,
+          "min": 1727.9,
+          "avg": 2707.2,
+          "p50": 2730.3,
+          "p90": 2971.5,
+          "p95": 3053.9,
+          "p99": 3169.6,
+          "max": 3251.2,
+          "errorReasons": {}
+        },
+        {
+          "id": "db.eventById",
+          "label": "One event with venue and tickets",
+          "count": 355,
+          "ok": 355,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 11,
+          "min": 236,
+          "avg": 1074.2,
+          "p50": 1081.2,
+          "p90": 1219.6,
+          "p95": 1298.4,
+          "p99": 1404.8,
+          "max": 1422.1,
+          "errorReasons": {}
+        },
+        {
+          "id": "db.venues",
+          "label": "All venues",
+          "count": 360,
+          "ok": 360,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 11.2,
+          "min": 76.2,
+          "avg": 820.8,
+          "p50": 845.9,
+          "p90": 1048.9,
+          "p95": 1137.9,
+          "p99": 1208.9,
+          "max": 1262.4,
+          "errorReasons": {}
+        }
+      ],
+      "timeline": [
+        {
+          "t": 0,
+          "count": 57,
+          "errors": 0,
+          "avg": 491.3,
+          "p50": 385.8,
+          "p95": 965
+        },
+        {
+          "t": 1,
+          "count": 57,
+          "errors": 0,
+          "avg": 965.3,
+          "p50": 893.1,
+          "p95": 1807.3
+        },
+        {
+          "t": 2,
+          "count": 56,
+          "errors": 0,
+          "avg": 1946.7,
+          "p50": 2236,
+          "p95": 2694.6
+        },
+        {
+          "t": 3,
+          "count": 47,
+          "errors": 0,
+          "avg": 1820,
+          "p50": 1209.1,
+          "p95": 2813.8
+        },
+        {
+          "t": 4,
+          "count": 61,
+          "errors": 0,
+          "avg": 1827.9,
+          "p50": 2625,
+          "p95": 2784.5
+        },
+        {
+          "t": 5,
+          "count": 51,
+          "errors": 0,
+          "avg": 2028.4,
+          "p50": 2569,
+          "p95": 2643.1
+        },
+        {
+          "t": 6,
+          "count": 59,
+          "errors": 0,
+          "avg": 1533.2,
+          "p50": 1036.8,
+          "p95": 2704.1
+        },
+        {
+          "t": 7,
+          "count": 81,
+          "errors": 0,
+          "avg": 1627.9,
+          "p50": 1044,
+          "p95": 2871.4
+        },
+        {
+          "t": 8,
+          "count": 84,
+          "errors": 0,
+          "avg": 1293.9,
+          "p50": 1028.6,
+          "p95": 2943.5
+        },
+        {
+          "t": 9,
+          "count": 62,
+          "errors": 0,
+          "avg": 1077.8,
+          "p50": 721.3,
+          "p95": 2533.8
+        },
+        {
+          "t": 10,
+          "count": 58,
+          "errors": 0,
+          "avg": 1829.6,
+          "p50": 2345.7,
+          "p95": 2461.8
+        },
+        {
+          "t": 11,
+          "count": 46,
+          "errors": 0,
+          "avg": 1646.2,
+          "p50": 1096.2,
+          "p95": 2525.8
+        },
+        {
+          "t": 12,
+          "count": 58,
+          "errors": 0,
+          "avg": 1957.6,
+          "p50": 2678.9,
+          "p95": 2756.8
+        },
+        {
+          "t": 13,
+          "count": 47,
+          "errors": 0,
+          "avg": 2095.2,
+          "p50": 2711.6,
+          "p95": 2801
+        },
+        {
+          "t": 14,
+          "count": 57,
+          "errors": 0,
+          "avg": 1677,
+          "p50": 1098.5,
+          "p95": 2897.6
+        },
+        {
+          "t": 15,
+          "count": 72,
+          "errors": 0,
+          "avg": 1782.2,
+          "p50": 1072.8,
+          "p95": 3006.3
+        },
+        {
+          "t": 16,
+          "count": 86,
+          "errors": 0,
+          "avg": 1433.8,
+          "p50": 1084.3,
+          "p95": 3088.3
+        },
+        {
+          "t": 17,
+          "count": 59,
+          "errors": 0,
+          "avg": 762.5,
+          "p50": 712.8,
+          "p95": 990.4
+        },
+        {
+          "t": 18,
+          "count": 57,
+          "errors": 0,
+          "avg": 1968.2,
+          "p50": 2535.9,
+          "p95": 2657
+        },
+        {
+          "t": 19,
+          "count": 41,
+          "errors": 0,
+          "avg": 1995.3,
+          "p50": 2581.2,
+          "p95": 2753.2
+        },
+        {
+          "t": 20,
+          "count": 50,
+          "errors": 0,
+          "avg": 1801.8,
+          "p50": 1138.4,
+          "p95": 2976.1
+        },
+        {
+          "t": 21,
+          "count": 60,
+          "errors": 0,
+          "avg": 2283.7,
+          "p50": 2779.3,
+          "p95": 2889.5
+        },
+        {
+          "t": 22,
+          "count": 46,
+          "errors": 0,
+          "avg": 1755.8,
+          "p50": 1124.6,
+          "p95": 2768.7
+        },
+        {
+          "t": 23,
+          "count": 64,
+          "errors": 0,
+          "avg": 1552.8,
+          "p50": 1041.3,
+          "p95": 2937.3
+        },
+        {
+          "t": 24,
+          "count": 82,
+          "errors": 0,
+          "avg": 1923.8,
+          "p50": 1259.2,
+          "p95": 3178.7
+        },
+        {
+          "t": 25,
+          "count": 72,
+          "errors": 0,
+          "avg": 1069.6,
+          "p50": 921,
+          "p95": 3148.9
+        },
+        {
+          "t": 26,
+          "count": 64,
+          "errors": 0,
+          "avg": 1299,
+          "p50": 697.9,
+          "p95": 2676.5
+        },
+        {
+          "t": 27,
+          "count": 49,
+          "errors": 0,
+          "avg": 1940.2,
+          "p50": 2393.4,
+          "p95": 2519.8
+        },
+        {
+          "t": 28,
+          "count": 43,
+          "errors": 0,
+          "avg": 1639.5,
+          "p50": 1118.2,
+          "p95": 2786
+        },
+        {
+          "t": 29,
+          "count": 57,
+          "errors": 0,
+          "avg": 2129.9,
+          "p50": 2782.8,
+          "p95": 2880.3
+        },
+        {
+          "t": 30,
+          "count": 44,
+          "errors": 0,
+          "avg": 2173,
+          "p50": 2813,
+          "p95": 2910.3
+        },
+        {
+          "t": 31,
+          "count": 44,
+          "errors": 0,
+          "avg": 2433.8,
+          "p50": 2447.9,
+          "p95": 2938.8
+        },
+        {
+          "t": 32,
+          "count": 12,
+          "errors": 0,
+          "avg": 2315.1,
+          "p50": 2321,
+          "p95": 2497
+        }
+      ]
+    },
+    {
+      "suite": "db",
+      "pool": 30,
+      "mode": "session",
+      "level": "heavy",
+      "users": 100,
+      "wallMs": 32580,
+      "aborted": false,
+      "totals": {
+        "count": 2185,
+        "ok": 1893,
+        "errors": 292,
+        "errorRate": 13.4,
+        "rps": 67.1,
+        "min": 77.3,
+        "avg": 1232.1,
+        "p50": 824.5,
+        "p90": 2260.8,
+        "p95": 2358.3,
+        "p99": 2613,
+        "max": 2729.8
+      },
+      "scenarios": [
+        {
+          "id": "db.ping",
+          "label": "Round trip only (SELECT 1)",
+          "count": 448,
+          "ok": 409,
+          "errors": 39,
+          "errorRate": 8.7,
+          "rps": 13.8,
+          "min": 77.3,
+          "avg": 642.6,
+          "p50": 638.6,
+          "p90": 768.3,
+          "p95": 821,
+          "p99": 940.9,
+          "max": 1066.1,
+          "errorReasons": {
+            "Pooler refused: max clients reached": 39
+          }
+        },
+        {
+          "id": "db.listEvents",
+          "label": "Event listing, soonest first",
+          "count": 452,
+          "ok": 365,
+          "errors": 87,
+          "errorRate": 19.2,
+          "rps": 13.9,
+          "min": 1284.8,
+          "avg": 2089.9,
+          "p50": 2052.7,
+          "p90": 2359.5,
+          "p95": 2483.7,
+          "p99": 2656.3,
+          "max": 2726.4,
+          "errorReasons": {
+            "Pooler refused: max clients reached": 87
+          }
+        },
+        {
+          "id": "db.listEvents.popular",
+          "label": "Event listing, most popular",
+          "count": 431,
+          "ok": 335,
+          "errors": 96,
+          "errorRate": 22.3,
+          "rps": 13.2,
+          "min": 1294.7,
+          "avg": 2155.7,
+          "p50": 2166,
+          "p90": 2431.3,
+          "p95": 2572,
+          "p99": 2691,
+          "max": 2729.8,
+          "errorReasons": {
+            "Pooler refused: max clients reached": 96
+          }
+        },
+        {
+          "id": "db.eventById",
+          "label": "One event with venue and tickets",
+          "count": 420,
+          "ok": 386,
+          "errors": 34,
+          "errorRate": 8.1,
+          "rps": 12.9,
+          "min": 265.8,
+          "avg": 840.4,
+          "p50": 824.8,
+          "p90": 1018.4,
+          "p95": 1088.2,
+          "p99": 1239.2,
+          "max": 1293.3,
+          "errorReasons": {
+            "Pooler refused: max clients reached": 34
+          }
+        },
+        {
+          "id": "db.venues",
+          "label": "All venues",
+          "count": 434,
+          "ok": 398,
+          "errors": 36,
+          "errorRate": 8.3,
+          "rps": 13.3,
+          "min": 78,
+          "avg": 653.5,
+          "p50": 635.5,
+          "p90": 815.4,
+          "p95": 862.4,
+          "p99": 979.3,
+          "max": 1169.4,
+          "errorReasons": {
+            "Pooler refused: max clients reached": 36
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "t": 0,
+          "count": 69,
+          "errors": 0,
+          "avg": 455,
+          "p50": 510.3,
+          "p95": 685.8
+        },
+        {
+          "t": 1,
+          "count": 75,
+          "errors": 15,
+          "avg": 1124.5,
+          "p50": 1294.7,
+          "p95": 1915.9
+        },
+        {
+          "t": 2,
+          "count": 53,
+          "errors": 1,
+          "avg": 1102.9,
+          "p50": 806.4,
+          "p95": 1966
+        },
+        {
+          "t": 3,
+          "count": 76,
+          "errors": 14,
+          "avg": 1466,
+          "p50": 1945.3,
+          "p95": 2072.5
+        },
+        {
+          "t": 4,
+          "count": 53,
+          "errors": 13,
+          "avg": 1350.4,
+          "p50": 890.4,
+          "p95": 2085.2
+        },
+        {
+          "t": 5,
+          "count": 71,
+          "errors": 3,
+          "avg": 1440.1,
+          "p50": 960.6,
+          "p95": 2291.6
+        },
+        {
+          "t": 6,
+          "count": 97,
+          "errors": 14,
+          "avg": 1053,
+          "p50": 843.9,
+          "p95": 2379.6
+        },
+        {
+          "t": 7,
+          "count": 91,
+          "errors": 11,
+          "avg": 903.4,
+          "p50": 623.2,
+          "p95": 2247.2
+        },
+        {
+          "t": 8,
+          "count": 55,
+          "errors": 4,
+          "avg": 1138.4,
+          "p50": 722.8,
+          "p95": 1971.3
+        },
+        {
+          "t": 9,
+          "count": 70,
+          "errors": 15,
+          "avg": 1467.4,
+          "p50": 1929.6,
+          "p95": 2050.3
+        },
+        {
+          "t": 10,
+          "count": 50,
+          "errors": 5,
+          "avg": 1430.3,
+          "p50": 852.4,
+          "p95": 2207.9
+        },
+        {
+          "t": 11,
+          "count": 67,
+          "errors": 10,
+          "avg": 1410.4,
+          "p50": 850.7,
+          "p95": 2247.5
+        },
+        {
+          "t": 12,
+          "count": 84,
+          "errors": 12,
+          "avg": 1235.1,
+          "p50": 922.6,
+          "p95": 2375
+        },
+        {
+          "t": 13,
+          "count": 88,
+          "errors": 6,
+          "avg": 1034.4,
+          "p50": 683.3,
+          "p95": 2317.6
+        },
+        {
+          "t": 14,
+          "count": 78,
+          "errors": 12,
+          "avg": 996.9,
+          "p50": 681,
+          "p95": 2098.1
+        },
+        {
+          "t": 15,
+          "count": 69,
+          "errors": 9,
+          "avg": 1257.8,
+          "p50": 780.7,
+          "p95": 2015.5
+        },
+        {
+          "t": 16,
+          "count": 55,
+          "errors": 6,
+          "avg": 1403.6,
+          "p50": 1935.3,
+          "p95": 2097
+        },
+        {
+          "t": 17,
+          "count": 56,
+          "errors": 13,
+          "avg": 1536.4,
+          "p50": 2087.6,
+          "p95": 2272.3
+        },
+        {
+          "t": 18,
+          "count": 47,
+          "errors": 3,
+          "avg": 1620.2,
+          "p50": 1126.3,
+          "p95": 2572.3
+        },
+        {
+          "t": 19,
+          "count": 86,
+          "errors": 13,
+          "avg": 1356.2,
+          "p50": 905.8,
+          "p95": 2691
+        },
+        {
+          "t": 20,
+          "count": 76,
+          "errors": 7,
+          "avg": 1139.8,
+          "p50": 694.9,
+          "p95": 2588.2
+        },
+        {
+          "t": 21,
+          "count": 67,
+          "errors": 9,
+          "avg": 1179.8,
+          "p50": 768.3,
+          "p95": 2236.9
+        },
+        {
+          "t": 22,
+          "count": 64,
+          "errors": 9,
+          "avg": 1376.8,
+          "p50": 865.7,
+          "p95": 2294.9
+        },
+        {
+          "t": 23,
+          "count": 50,
+          "errors": 6,
+          "avg": 1452.7,
+          "p50": 971.3,
+          "p95": 2345.3
+        },
+        {
+          "t": 24,
+          "count": 60,
+          "errors": 10,
+          "avg": 1515.7,
+          "p50": 920.1,
+          "p95": 2460.7
+        },
+        {
+          "t": 25,
+          "count": 62,
+          "errors": 6,
+          "avg": 1519.7,
+          "p50": 942.2,
+          "p95": 2450.5
+        },
+        {
+          "t": 26,
+          "count": 72,
+          "errors": 11,
+          "avg": 1323,
+          "p50": 833.1,
+          "p95": 2291.7
+        },
+        {
+          "t": 27,
+          "count": 84,
+          "errors": 10,
+          "avg": 1110.3,
+          "p50": 803.5,
+          "p95": 2278
+        },
+        {
+          "t": 28,
+          "count": 81,
+          "errors": 9,
+          "avg": 1054.5,
+          "p50": 680.1,
+          "p95": 2112.2
+        },
+        {
+          "t": 29,
+          "count": 79,
+          "errors": 11,
+          "avg": 1056.6,
+          "p50": 664.3,
+          "p95": 2049.9
+        },
+        {
+          "t": 30,
+          "count": 60,
+          "errors": 8,
+          "avg": 1440,
+          "p50": 1976.2,
+          "p95": 2103.8
+        },
+        {
+          "t": 31,
+          "count": 31,
+          "errors": 8,
+          "avg": 1598.8,
+          "p50": 1589.8,
+          "p95": 1754
+        },
+        {
+          "t": 32,
+          "count": 9,
+          "errors": 9,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        }
+      ]
+    },
+    {
+      "suite": "db",
+      "pool": 60,
+      "mode": "session",
+      "level": "heavy",
+      "users": 100,
+      "wallMs": 32085,
+      "aborted": false,
+      "totals": {
+        "count": 2578,
+        "ok": 1788,
+        "errors": 790,
+        "errorRate": 30.6,
+        "rps": 80.3,
+        "min": 73.5,
+        "avg": 738.9,
+        "p50": 518,
+        "p90": 1391.1,
+        "p95": 1518,
+        "p99": 1912.4,
+        "max": 2187.4
+      },
+      "scenarios": [
+        {
+          "id": "db.ping",
+          "label": "Round trip only (SELECT 1)",
+          "count": 515,
+          "ok": 434,
+          "errors": 81,
+          "errorRate": 15.7,
+          "rps": 16.1,
+          "min": 73.5,
+          "avg": 395.5,
+          "p50": 391.1,
+          "p90": 489.8,
+          "p95": 544.6,
+          "p99": 698.4,
+          "max": 743.7,
+          "errorReasons": {
+            "Pooler refused: max clients reached": 81
+          }
+        },
+        {
+          "id": "db.listEvents",
+          "label": "Event listing, soonest first",
+          "count": 523,
+          "ok": 277,
+          "errors": 246,
+          "errorRate": 47,
+          "rps": 16.3,
+          "min": 870.4,
+          "avg": 1357.1,
+          "p50": 1297.4,
+          "p90": 1655.2,
+          "p95": 1849.5,
+          "p99": 2161.3,
+          "max": 2187.4,
+          "errorReasons": {
+            "Pooler refused: max clients reached": 246
+          }
+        },
+        {
+          "id": "db.listEvents.popular",
+          "label": "Event listing, most popular",
+          "count": 522,
+          "ok": 295,
+          "errors": 227,
+          "errorRate": 43.5,
+          "rps": 16.3,
+          "min": 785.8,
+          "avg": 1355.7,
+          "p50": 1318.6,
+          "p90": 1629.8,
+          "p95": 1825.7,
+          "p99": 2107.1,
+          "max": 2149.7,
+          "errorReasons": {
+            "Pooler refused: max clients reached": 227
+          }
+        },
+        {
+          "id": "db.eventById",
+          "label": "One event with venue and tickets",
+          "count": 506,
+          "ok": 370,
+          "errors": 136,
+          "errorRate": 26.9,
+          "rps": 15.8,
+          "min": 228.6,
+          "avg": 569.1,
+          "p50": 553.9,
+          "p90": 689.5,
+          "p95": 803,
+          "p99": 994,
+          "max": 1026.9,
+          "errorReasons": {
+            "Pooler refused: max clients reached": 136
+          }
+        },
+        {
+          "id": "db.venues",
+          "label": "All venues",
+          "count": 512,
+          "ok": 412,
+          "errors": 100,
+          "errorRate": 19.5,
+          "rps": 16,
+          "min": 77,
+          "avg": 396.1,
+          "p50": 387.5,
+          "p90": 496.5,
+          "p95": 572.9,
+          "p99": 726.1,
+          "max": 792.6,
+          "errorReasons": {
+            "Pooler refused: max clients reached": 100
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "t": 0,
+          "count": 63,
+          "errors": 0,
+          "avg": 343.8,
+          "p50": 315.3,
+          "p95": 940.2
+        },
+        {
+          "t": 1,
+          "count": 102,
+          "errors": 45,
+          "avg": 891.2,
+          "p50": 1024.7,
+          "p95": 1400.3
+        },
+        {
+          "t": 2,
+          "count": 54,
+          "errors": 0,
+          "avg": 709.8,
+          "p50": 471.5,
+          "p95": 1271.1
+        },
+        {
+          "t": 3,
+          "count": 103,
+          "errors": 45,
+          "avg": 826.8,
+          "p50": 581.6,
+          "p95": 1583.5
+        },
+        {
+          "t": 4,
+          "count": 80,
+          "errors": 14,
+          "avg": 686.4,
+          "p50": 481.5,
+          "p95": 1308.3
+        },
+        {
+          "t": 5,
+          "count": 97,
+          "errors": 31,
+          "avg": 656.8,
+          "p50": 458.9,
+          "p95": 1365.1
+        },
+        {
+          "t": 6,
+          "count": 100,
+          "errors": 38,
+          "avg": 792.7,
+          "p50": 539,
+          "p95": 1357.5
+        },
+        {
+          "t": 7,
+          "count": 80,
+          "errors": 8,
+          "avg": 567.6,
+          "p50": 378,
+          "p95": 1193.6
+        },
+        {
+          "t": 8,
+          "count": 92,
+          "errors": 44,
+          "avg": 810.3,
+          "p50": 546.4,
+          "p95": 1323.6
+        },
+        {
+          "t": 9,
+          "count": 93,
+          "errors": 25,
+          "avg": 737.1,
+          "p50": 517.5,
+          "p95": 1378.2
+        },
+        {
+          "t": 10,
+          "count": 88,
+          "errors": 20,
+          "avg": 575.7,
+          "p50": 420.7,
+          "p95": 1247.5
+        },
+        {
+          "t": 11,
+          "count": 102,
+          "errors": 41,
+          "avg": 765.5,
+          "p50": 493.8,
+          "p95": 1349.4
+        },
+        {
+          "t": 12,
+          "count": 47,
+          "errors": 4,
+          "avg": 779.9,
+          "p50": 597.2,
+          "p95": 1493.2
+        },
+        {
+          "t": 13,
+          "count": 42,
+          "errors": 13,
+          "avg": 1273.9,
+          "p50": 997.3,
+          "p95": 2095.5
+        },
+        {
+          "t": 14,
+          "count": 99,
+          "errors": 31,
+          "avg": 903.8,
+          "p50": 470.8,
+          "p95": 2153.6
+        },
+        {
+          "t": 15,
+          "count": 92,
+          "errors": 33,
+          "avg": 694.7,
+          "p50": 377.9,
+          "p95": 1284.6
+        },
+        {
+          "t": 16,
+          "count": 98,
+          "errors": 18,
+          "avg": 543.4,
+          "p50": 386.4,
+          "p95": 1241.1
+        },
+        {
+          "t": 17,
+          "count": 87,
+          "errors": 38,
+          "avg": 764.9,
+          "p50": 508.2,
+          "p95": 1259.9
+        },
+        {
+          "t": 18,
+          "count": 78,
+          "errors": 12,
+          "avg": 717.4,
+          "p50": 484.7,
+          "p95": 1410.1
+        },
+        {
+          "t": 19,
+          "count": 89,
+          "errors": 33,
+          "avg": 739,
+          "p50": 531.4,
+          "p95": 1418.8
+        },
+        {
+          "t": 20,
+          "count": 83,
+          "errors": 25,
+          "avg": 755.7,
+          "p50": 486.7,
+          "p95": 1430.8
+        },
+        {
+          "t": 21,
+          "count": 72,
+          "errors": 22,
+          "avg": 736.6,
+          "p50": 606.6,
+          "p95": 1489.1
+        },
+        {
+          "t": 22,
+          "count": 77,
+          "errors": 22,
+          "avg": 814.7,
+          "p50": 528.9,
+          "p95": 1673.8
+        },
+        {
+          "t": 23,
+          "count": 58,
+          "errors": 22,
+          "avg": 989,
+          "p50": 707.7,
+          "p95": 1656.2
+        },
+        {
+          "t": 24,
+          "count": 69,
+          "errors": 16,
+          "avg": 933.9,
+          "p50": 749.7,
+          "p95": 1807.2
+        },
+        {
+          "t": 25,
+          "count": 88,
+          "errors": 30,
+          "avg": 794.1,
+          "p50": 542.7,
+          "p95": 1848.2
+        },
+        {
+          "t": 26,
+          "count": 93,
+          "errors": 22,
+          "avg": 702,
+          "p50": 502.5,
+          "p95": 1460.8
+        },
+        {
+          "t": 27,
+          "count": 78,
+          "errors": 25,
+          "avg": 697.8,
+          "p50": 489.8,
+          "p95": 1352.7
+        },
+        {
+          "t": 28,
+          "count": 100,
+          "errors": 37,
+          "avg": 715.3,
+          "p50": 467.3,
+          "p95": 1340.8
+        },
+        {
+          "t": 29,
+          "count": 74,
+          "errors": 17,
+          "avg": 716.1,
+          "p50": 538.4,
+          "p95": 1249
+        },
+        {
+          "t": 30,
+          "count": 75,
+          "errors": 34,
+          "avg": 902.4,
+          "p50": 797.9,
+          "p95": 1419.4
+        },
+        {
+          "t": 31,
+          "count": 22,
+          "errors": 22,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 32,
+          "count": 3,
+          "errors": 3,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        }
+      ]
+    },
+    {
+      "suite": "db",
+      "pool": 100,
+      "mode": "session",
+      "level": "heavy",
+      "users": 100,
+      "wallMs": 31946,
+      "aborted": false,
+      "totals": {
+        "count": 2701,
+        "ok": 1646,
+        "errors": 1055,
+        "errorRate": 39.1,
+        "rps": 84.5,
+        "min": 70.9,
+        "avg": 270,
+        "p50": 246.5,
+        "p90": 466.7,
+        "p95": 511.8,
+        "p99": 919.6,
+        "max": 2338.5
+      },
+      "scenarios": [
+        {
+          "id": "db.ping",
+          "label": "Round trip only (SELECT 1)",
+          "count": 539,
+          "ok": 350,
+          "errors": 189,
+          "errorRate": 35.1,
+          "rps": 16.9,
+          "min": 70.9,
+          "avg": 87.5,
+          "p50": 80.4,
+          "p90": 113.7,
+          "p95": 125.4,
+          "p99": 174,
+          "max": 202.6,
+          "errorReasons": {
+            "Pooler refused: max clients reached": 178,
+            "Please make sure your database server is running at `aws-0-eu-west-1.pooler.supabase.com:5432`.": 11
+          }
+        },
+        {
+          "id": "db.listEvents",
+          "label": "Event listing, soonest first",
+          "count": 540,
+          "ok": 323,
+          "errors": 217,
+          "errorRate": 40.2,
+          "rps": 16.9,
+          "min": 373.4,
+          "avg": 443.3,
+          "p50": 423.8,
+          "p90": 510,
+          "p95": 528.6,
+          "p99": 589.4,
+          "max": 1596.9,
+          "errorReasons": {
+            "Pooler refused: max clients reached": 202,
+            "Please make sure your database server is running at `aws-0-eu-west-1.pooler.supabase.com:5432`.": 15
+          }
+        },
+        {
+          "id": "db.listEvents.popular",
+          "label": "Event listing, most popular",
+          "count": 544,
+          "ok": 312,
+          "errors": 232,
+          "errorRate": 42.6,
+          "rps": 17,
+          "min": 370.2,
+          "avg": 467.7,
+          "p50": 429.3,
+          "p90": 523.2,
+          "p95": 554.7,
+          "p99": 1758.6,
+          "max": 2338.5,
+          "errorReasons": {
+            "Pooler refused: max clients reached": 215,
+            "Please make sure your database server is running at `aws-0-eu-west-1.pooler.supabase.com:5432`.": 17
+          }
+        },
+        {
+          "id": "db.eventById",
+          "label": "One event with venue and tickets",
+          "count": 538,
+          "ok": 321,
+          "errors": 217,
+          "errorRate": 40.3,
+          "rps": 16.8,
+          "min": 220.7,
+          "avg": 275.3,
+          "p50": 251,
+          "p90": 303.7,
+          "p95": 319.6,
+          "p99": 1005.7,
+          "max": 1565.5,
+          "errorReasons": {
+            "Pooler refused: max clients reached": 201,
+            "Please make sure your database server is running at `aws-0-eu-west-1.pooler.supabase.com:5432`.": 16
+          }
+        },
+        {
+          "id": "db.venues",
+          "label": "All venues",
+          "count": 540,
+          "ok": 340,
+          "errors": 200,
+          "errorRate": 37,
+          "rps": 16.9,
+          "min": 72.8,
+          "avg": 106.7,
+          "p50": 82.5,
+          "p90": 120,
+          "p95": 137.9,
+          "p99": 1027.6,
+          "max": 1531.6,
+          "errorReasons": {
+            "Pooler refused: max clients reached": 193,
+            "Please make sure your database server is running at `aws-0-eu-west-1.pooler.supabase.com:5432`.": 7
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "t": 0,
+          "count": 50,
+          "errors": 0,
+          "avg": 239.4,
+          "p50": 112.3,
+          "p95": 470.4
+        },
+        {
+          "t": 1,
+          "count": 130,
+          "errors": 65,
+          "avg": 240.8,
+          "p50": 236,
+          "p95": 453.7
+        },
+        {
+          "t": 2,
+          "count": 75,
+          "errors": 16,
+          "avg": 260.2,
+          "p50": 252.5,
+          "p95": 448.8
+        },
+        {
+          "t": 3,
+          "count": 95,
+          "errors": 34,
+          "avg": 225,
+          "p50": 226.9,
+          "p95": 414.6
+        },
+        {
+          "t": 4,
+          "count": 93,
+          "errors": 34,
+          "avg": 245.1,
+          "p50": 245.4,
+          "p95": 430.2
+        },
+        {
+          "t": 5,
+          "count": 97,
+          "errors": 30,
+          "avg": 242.5,
+          "p50": 242.7,
+          "p95": 434.2
+        },
+        {
+          "t": 6,
+          "count": 101,
+          "errors": 43,
+          "avg": 211.8,
+          "p50": 88,
+          "p95": 421
+        },
+        {
+          "t": 7,
+          "count": 92,
+          "errors": 26,
+          "avg": 239.4,
+          "p50": 239.4,
+          "p95": 428.1
+        },
+        {
+          "t": 8,
+          "count": 94,
+          "errors": 37,
+          "avg": 256.3,
+          "p50": 256.2,
+          "p95": 459.7
+        },
+        {
+          "t": 9,
+          "count": 101,
+          "errors": 36,
+          "avg": 229.1,
+          "p50": 226.5,
+          "p95": 502.3
+        },
+        {
+          "t": 10,
+          "count": 76,
+          "errors": 28,
+          "avg": 275.9,
+          "p50": 259.5,
+          "p95": 449.8
+        },
+        {
+          "t": 11,
+          "count": 108,
+          "errors": 48,
+          "avg": 247.9,
+          "p50": 247.8,
+          "p95": 432.4
+        },
+        {
+          "t": 12,
+          "count": 90,
+          "errors": 29,
+          "avg": 258.6,
+          "p50": 245,
+          "p95": 468.5
+        },
+        {
+          "t": 13,
+          "count": 98,
+          "errors": 39,
+          "avg": 235.1,
+          "p50": 239.6,
+          "p95": 430.9
+        },
+        {
+          "t": 14,
+          "count": 93,
+          "errors": 31,
+          "avg": 247.2,
+          "p50": 238.2,
+          "p95": 419.4
+        },
+        {
+          "t": 15,
+          "count": 94,
+          "errors": 37,
+          "avg": 261.4,
+          "p50": 239.2,
+          "p95": 428.6
+        },
+        {
+          "t": 16,
+          "count": 85,
+          "errors": 31,
+          "avg": 227.4,
+          "p50": 129.4,
+          "p95": 528.6
+        },
+        {
+          "t": 17,
+          "count": 79,
+          "errors": 30,
+          "avg": 343.8,
+          "p50": 311.1,
+          "p95": 554.7
+        },
+        {
+          "t": 18,
+          "count": 75,
+          "errors": 38,
+          "avg": 354.1,
+          "p50": 493.1,
+          "p95": 570.3
+        },
+        {
+          "t": 19,
+          "count": 91,
+          "errors": 33,
+          "avg": 245.7,
+          "p50": 235.2,
+          "p95": 492
+        },
+        {
+          "t": 20,
+          "count": 83,
+          "errors": 32,
+          "avg": 317.1,
+          "p50": 313.9,
+          "p95": 541.9
+        },
+        {
+          "t": 21,
+          "count": 90,
+          "errors": 35,
+          "avg": 266.1,
+          "p50": 234.9,
+          "p95": 512.6
+        },
+        {
+          "t": 22,
+          "count": 90,
+          "errors": 33,
+          "avg": 271.6,
+          "p50": 291.4,
+          "p95": 487.3
+        },
+        {
+          "t": 23,
+          "count": 100,
+          "errors": 43,
+          "avg": 256.5,
+          "p50": 236.7,
+          "p95": 522.6
+        },
+        {
+          "t": 24,
+          "count": 77,
+          "errors": 27,
+          "avg": 297.8,
+          "p50": 234.6,
+          "p95": 589.4
+        },
+        {
+          "t": 25,
+          "count": 99,
+          "errors": 40,
+          "avg": 252.8,
+          "p50": 248,
+          "p95": 470.2
+        },
+        {
+          "t": 26,
+          "count": 89,
+          "errors": 34,
+          "avg": 251.4,
+          "p50": 236.3,
+          "p95": 468
+        },
+        {
+          "t": 27,
+          "count": 94,
+          "errors": 36,
+          "avg": 258.8,
+          "p50": 246.2,
+          "p95": 460.5
+        },
+        {
+          "t": 28,
+          "count": 40,
+          "errors": 18,
+          "avg": 332.5,
+          "p50": 415,
+          "p95": 505.2
+        },
+        {
+          "t": 29,
+          "count": 22,
+          "errors": 7,
+          "avg": 1118.4,
+          "p50": 1012.5,
+          "p95": 1781
+        },
+        {
+          "t": 30,
+          "count": 69,
+          "errors": 54,
+          "avg": 753.2,
+          "p50": 411.6,
+          "p95": 2338.5
+        },
+        {
+          "t": 31,
+          "count": 31,
+          "errors": 31,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        }
+      ]
+    },
+    {
+      "suite": "db",
+      "pool": 5,
+      "mode": "transaction",
+      "level": "heavy",
+      "users": 100,
+      "wallMs": 44955,
+      "aborted": false,
+      "totals": {
+        "count": 286,
+        "ok": 132,
+        "errors": 154,
+        "errorRate": 53.8,
+        "rps": 6.4,
+        "min": 3999.9,
+        "avg": 9990,
+        "p50": 9402.4,
+        "p90": 13877.9,
+        "p95": 14388.6,
+        "p99": 14871.1,
+        "max": 14888.9
+      },
+      "scenarios": [
+        {
+          "id": "db.ping",
+          "label": "Round trip only (SELECT 1)",
+          "count": 60,
+          "ok": 52,
+          "errors": 8,
+          "errorRate": 13.3,
+          "rps": 1.3,
+          "min": 3999.9,
+          "avg": 9951.1,
+          "p50": 9366.7,
+          "p90": 14686.6,
+          "p95": 14863.8,
+          "p99": 14888.9,
+          "max": 14888.9,
+          "errorReasons": {
+            "Timeout >15s": 8
+          }
+        },
+        {
+          "id": "db.listEvents",
+          "label": "Event listing, soonest first",
+          "count": 64,
+          "ok": 0,
+          "errors": 64,
+          "errorRate": 100,
+          "rps": 1.4,
+          "min": null,
+          "avg": null,
+          "p50": null,
+          "p90": null,
+          "p95": null,
+          "p99": null,
+          "max": null,
+          "errorReasons": {
+            "Timeout >15s": 64
+          }
+        },
+        {
+          "id": "db.listEvents.popular",
+          "label": "Event listing, most popular",
+          "count": 62,
+          "ok": 0,
+          "errors": 62,
+          "errorRate": 100,
+          "rps": 1.4,
+          "min": null,
+          "avg": null,
+          "p50": null,
+          "p90": null,
+          "p95": null,
+          "p99": null,
+          "max": null,
+          "errorReasons": {
+            "Timeout >15s": 62
+          }
+        },
+        {
+          "id": "db.eventById",
+          "label": "One event with venue and tickets",
+          "count": 40,
+          "ok": 40,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 0.9,
+          "min": 4943.2,
+          "avg": 10873.4,
+          "p50": 11278.6,
+          "p90": 13826.1,
+          "p95": 13952.1,
+          "p99": 14033.2,
+          "max": 14033.2,
+          "errorReasons": {}
+        },
+        {
+          "id": "db.venues",
+          "label": "All venues",
+          "count": 60,
+          "ok": 40,
+          "errors": 20,
+          "errorRate": 33.3,
+          "rps": 1.3,
+          "min": 5345.9,
+          "avg": 9157.2,
+          "p50": 9299.2,
+          "p90": 11377.9,
+          "p95": 12326.8,
+          "p99": 13199.7,
+          "max": 13199.7,
+          "errorReasons": {
+            "Timeout >15s": 20
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "t": 0,
+          "count": 0,
+          "errors": 0,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 1,
+          "count": 0,
+          "errors": 0,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 2,
+          "count": 0,
+          "errors": 0,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 3,
+          "count": 1,
+          "errors": 0,
+          "avg": 3999.9,
+          "p50": 3999.9,
+          "p95": 3999.9
+        },
+        {
+          "t": 4,
+          "count": 1,
+          "errors": 0,
+          "avg": 4943.2,
+          "p50": 4943.2,
+          "p95": 4943.2
+        },
+        {
+          "t": 5,
+          "count": 6,
+          "errors": 0,
+          "avg": 5474.3,
+          "p50": 5442.9,
+          "p95": 5934.2
+        },
+        {
+          "t": 6,
+          "count": 7,
+          "errors": 0,
+          "avg": 6387.9,
+          "p50": 6415.8,
+          "p95": 6789
+        },
+        {
+          "t": 7,
+          "count": 7,
+          "errors": 0,
+          "avg": 7494.1,
+          "p50": 7438.1,
+          "p95": 7958
+        },
+        {
+          "t": 8,
+          "count": 7,
+          "errors": 0,
+          "avg": 8557.4,
+          "p50": 8718.9,
+          "p95": 8852.3
+        },
+        {
+          "t": 9,
+          "count": 8,
+          "errors": 0,
+          "avg": 9467.3,
+          "p50": 9396.8,
+          "p95": 9947.5
+        },
+        {
+          "t": 10,
+          "count": 7,
+          "errors": 0,
+          "avg": 10414.5,
+          "p50": 10358.7,
+          "p95": 10661.5
+        },
+        {
+          "t": 11,
+          "count": 6,
+          "errors": 0,
+          "avg": 11565.7,
+          "p50": 11377.9,
+          "p95": 11873.6
+        },
+        {
+          "t": 12,
+          "count": 5,
+          "errors": 0,
+          "avg": 12459.2,
+          "p50": 12326.8,
+          "p95": 12773.3
+        },
+        {
+          "t": 13,
+          "count": 4,
+          "errors": 0,
+          "avg": 13700.9,
+          "p50": 13825.7,
+          "p95": 13952.1
+        },
+        {
+          "t": 14,
+          "count": 5,
+          "errors": 0,
+          "avg": 10453.7,
+          "p50": 9525.7,
+          "p95": 14025.3
+        },
+        {
+          "t": 15,
+          "count": 44,
+          "errors": 40,
+          "avg": 9406.4,
+          "p50": 9379.5,
+          "p95": 9485.6
+        },
+        {
+          "t": 16,
+          "count": 3,
+          "errors": 0,
+          "avg": 9464.6,
+          "p50": 9438.6,
+          "p95": 9613.2
+        },
+        {
+          "t": 17,
+          "count": 4,
+          "errors": 0,
+          "avg": 9359.6,
+          "p50": 9387.8,
+          "p95": 9396.6
+        },
+        {
+          "t": 18,
+          "count": 6,
+          "errors": 0,
+          "avg": 9374.4,
+          "p50": 9351.7,
+          "p95": 9453.8
+        },
+        {
+          "t": 19,
+          "count": 7,
+          "errors": 1,
+          "avg": 9387,
+          "p50": 9384.7,
+          "p95": 9555.8
+        },
+        {
+          "t": 20,
+          "count": 5,
+          "errors": 2,
+          "avg": 9256.1,
+          "p50": 9313.6,
+          "p95": 9337.4
+        },
+        {
+          "t": 21,
+          "count": 8,
+          "errors": 3,
+          "avg": 9069.4,
+          "p50": 9074.9,
+          "p95": 9267
+        },
+        {
+          "t": 22,
+          "count": 9,
+          "errors": 4,
+          "avg": 8663.4,
+          "p50": 8650.3,
+          "p95": 8956.8
+        },
+        {
+          "t": 23,
+          "count": 3,
+          "errors": 1,
+          "avg": 8729.8,
+          "p50": 8630.2,
+          "p95": 8829.4
+        },
+        {
+          "t": 24,
+          "count": 5,
+          "errors": 2,
+          "avg": 9765.7,
+          "p50": 9876.8,
+          "p95": 9959.9
+        },
+        {
+          "t": 25,
+          "count": 8,
+          "errors": 4,
+          "avg": 10521.8,
+          "p50": 10452.6,
+          "p95": 10685.8
+        },
+        {
+          "t": 26,
+          "count": 5,
+          "errors": 2,
+          "avg": 11567.4,
+          "p50": 11499.2,
+          "p95": 11704
+        },
+        {
+          "t": 27,
+          "count": 6,
+          "errors": 1,
+          "avg": 12497,
+          "p50": 12438.2,
+          "p95": 12962.5
+        },
+        {
+          "t": 28,
+          "count": 4,
+          "errors": 0,
+          "avg": 13562.9,
+          "p50": 13514.9,
+          "p95": 13877.9
+        },
+        {
+          "t": 29,
+          "count": 5,
+          "errors": 2,
+          "avg": 13995.9,
+          "p50": 14012.7,
+          "p95": 14033.2
+        },
+        {
+          "t": 30,
+          "count": 22,
+          "errors": 22,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 31,
+          "count": 4,
+          "errors": 2,
+          "avg": 14388.2,
+          "p50": 14387.8,
+          "p95": 14388.6
+        },
+        {
+          "t": 32,
+          "count": 3,
+          "errors": 2,
+          "avg": 14686.6,
+          "p50": 14686.6,
+          "p95": 14686.6
+        },
+        {
+          "t": 33,
+          "count": 7,
+          "errors": 4,
+          "avg": 14820.6,
+          "p50": 14833.6,
+          "p95": 14863.8
+        },
+        {
+          "t": 34,
+          "count": 6,
+          "errors": 4,
+          "avg": 14880,
+          "p50": 14871.1,
+          "p95": 14888.9
+        },
+        {
+          "t": 35,
+          "count": 5,
+          "errors": 5,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 36,
+          "count": 8,
+          "errors": 8,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 37,
+          "count": 9,
+          "errors": 9,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 38,
+          "count": 3,
+          "errors": 3,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 39,
+          "count": 5,
+          "errors": 5,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 40,
+          "count": 8,
+          "errors": 8,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 41,
+          "count": 5,
+          "errors": 5,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 42,
+          "count": 6,
+          "errors": 6,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 43,
+          "count": 4,
+          "errors": 4,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 44,
+          "count": 5,
+          "errors": 5,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        }
+      ]
+    },
+    {
+      "suite": "db",
+      "pool": 10,
+      "mode": "transaction",
+      "level": "heavy",
+      "users": 100,
+      "wallMs": 44944,
+      "aborted": false,
+      "totals": {
+        "count": 403,
+        "ok": 254,
+        "errors": 149,
+        "errorRate": 37,
+        "rps": 9,
+        "min": 384,
+        "avg": 6543.2,
+        "p50": 5017.5,
+        "p90": 13446,
+        "p95": 13911.6,
+        "p99": 14666.7,
+        "max": 14839.5
+      },
+      "scenarios": [
+        {
+          "id": "db.ping",
+          "label": "Round trip only (SELECT 1)",
+          "count": 80,
+          "ok": 80,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 1.8,
+          "min": 384,
+          "avg": 4338.3,
+          "p50": 4368.4,
+          "p90": 6633.4,
+          "p95": 8241,
+          "p99": 10709.5,
+          "max": 10709.5,
+          "errorReasons": {}
+        },
+        {
+          "id": "db.listEvents",
+          "label": "Event listing, soonest first",
+          "count": 94,
+          "ok": 40,
+          "errors": 54,
+          "errorRate": 57.4,
+          "rps": 2.1,
+          "min": 8799.2,
+          "avg": 12490,
+          "p50": 13424.8,
+          "p90": 14014.9,
+          "p95": 14150.8,
+          "p99": 14265.4,
+          "max": 14265.4,
+          "errorReasons": {
+            "Timeout >15s": 54
+          }
+        },
+        {
+          "id": "db.listEvents.popular",
+          "label": "Event listing, most popular",
+          "count": 100,
+          "ok": 20,
+          "errors": 80,
+          "errorRate": 80,
+          "rps": 2.2,
+          "min": 9034.7,
+          "avg": 11326.3,
+          "p50": 10914.2,
+          "p90": 13008.8,
+          "p95": 13235.6,
+          "p99": 13446,
+          "max": 13446,
+          "errorReasons": {
+            "Timeout >15s": 80
+          }
+        },
+        {
+          "id": "db.eventById",
+          "label": "One event with venue and tickets",
+          "count": 69,
+          "ok": 54,
+          "errors": 15,
+          "errorRate": 21.7,
+          "rps": 1.5,
+          "min": 712.6,
+          "avg": 6430.2,
+          "p50": 5275,
+          "p90": 12892.5,
+          "p95": 14666.7,
+          "p99": 14839.5,
+          "max": 14839.5,
+          "errorReasons": {
+            "Timeout >15s": 15
+          }
+        },
+        {
+          "id": "db.venues",
+          "label": "All venues",
+          "count": 60,
+          "ok": 60,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 1.3,
+          "min": 384.3,
+          "avg": 4026,
+          "p50": 4058.6,
+          "p90": 5922.9,
+          "p95": 5948.1,
+          "p99": 6245.8,
+          "max": 6245.8,
+          "errorReasons": {}
+        }
+      ],
+      "timeline": [
+        {
+          "t": 0,
+          "count": 13,
+          "errors": 0,
+          "avg": 631.1,
+          "p50": 775,
+          "p95": 794.3
+        },
+        {
+          "t": 1,
+          "count": 9,
+          "errors": 0,
+          "avg": 1437.1,
+          "p50": 1489.6,
+          "p95": 1982.5
+        },
+        {
+          "t": 2,
+          "count": 14,
+          "errors": 0,
+          "avg": 2485.2,
+          "p50": 2358.7,
+          "p95": 2911.4
+        },
+        {
+          "t": 3,
+          "count": 14,
+          "errors": 0,
+          "avg": 3452.4,
+          "p50": 3493.9,
+          "p95": 3856.2
+        },
+        {
+          "t": 4,
+          "count": 13,
+          "errors": 0,
+          "avg": 4450.7,
+          "p50": 4491.6,
+          "p95": 4851.1
+        },
+        {
+          "t": 5,
+          "count": 7,
+          "errors": 0,
+          "avg": 4361.8,
+          "p50": 4367.2,
+          "p95": 4518.3
+        },
+        {
+          "t": 6,
+          "count": 10,
+          "errors": 0,
+          "avg": 4143.4,
+          "p50": 4121.6,
+          "p95": 4218
+        },
+        {
+          "t": 7,
+          "count": 11,
+          "errors": 0,
+          "avg": 4044.5,
+          "p50": 4057.6,
+          "p95": 4129.7
+        },
+        {
+          "t": 8,
+          "count": 11,
+          "errors": 0,
+          "avg": 4775.6,
+          "p50": 3877.4,
+          "p95": 8895.7
+        },
+        {
+          "t": 9,
+          "count": 10,
+          "errors": 0,
+          "avg": 7930.5,
+          "p50": 9258.9,
+          "p95": 9937
+        },
+        {
+          "t": 10,
+          "count": 14,
+          "errors": 0,
+          "avg": 8735.4,
+          "p50": 10155,
+          "p95": 10914.2
+        },
+        {
+          "t": 11,
+          "count": 10,
+          "errors": 0,
+          "avg": 10186.8,
+          "p50": 11597.6,
+          "p95": 11967.1
+        },
+        {
+          "t": 12,
+          "count": 12,
+          "errors": 0,
+          "avg": 9325.1,
+          "p50": 12283.1,
+          "p95": 12993.7
+        },
+        {
+          "t": 13,
+          "count": 14,
+          "errors": 0,
+          "avg": 9752.3,
+          "p50": 13008.8,
+          "p95": 13679.9
+        },
+        {
+          "t": 14,
+          "count": 8,
+          "errors": 0,
+          "avg": 12580,
+          "p50": 13618.9,
+          "p95": 13747.5
+        },
+        {
+          "t": 15,
+          "count": 9,
+          "errors": 0,
+          "avg": 8070.9,
+          "p50": 5275,
+          "p95": 13911.6
+        },
+        {
+          "t": 16,
+          "count": 9,
+          "errors": 0,
+          "avg": 8190.5,
+          "p50": 5375.5,
+          "p95": 14077.2
+        },
+        {
+          "t": 17,
+          "count": 8,
+          "errors": 0,
+          "avg": 9736.2,
+          "p50": 5425.9,
+          "p95": 14265.4
+        },
+        {
+          "t": 18,
+          "count": 2,
+          "errors": 0,
+          "avg": 9921.7,
+          "p50": 5692.6,
+          "p95": 14150.8
+        },
+        {
+          "t": 19,
+          "count": 5,
+          "errors": 3,
+          "avg": 6287.9,
+          "p50": 6286.1,
+          "p95": 6289.7
+        },
+        {
+          "t": 20,
+          "count": 5,
+          "errors": 4,
+          "avg": 6245.8,
+          "p50": 6245.8,
+          "p95": 6245.8
+        },
+        {
+          "t": 21,
+          "count": 12,
+          "errors": 5,
+          "avg": 5903.5,
+          "p50": 5925.9,
+          "p95": 6026.6
+        },
+        {
+          "t": 22,
+          "count": 12,
+          "errors": 6,
+          "avg": 5804.7,
+          "p50": 5756.9,
+          "p95": 5922.9
+        },
+        {
+          "t": 23,
+          "count": 8,
+          "errors": 4,
+          "avg": 5505.3,
+          "p50": 5568.6,
+          "p95": 5645.3
+        },
+        {
+          "t": 24,
+          "count": 10,
+          "errors": 8,
+          "avg": 4660.5,
+          "p50": 4559.8,
+          "p95": 4761.1
+        },
+        {
+          "t": 25,
+          "count": 9,
+          "errors": 6,
+          "avg": 4547.2,
+          "p50": 4571.2,
+          "p95": 4615.1
+        },
+        {
+          "t": 26,
+          "count": 10,
+          "errors": 6,
+          "avg": 5075.7,
+          "p50": 5002.1,
+          "p95": 5180
+        },
+        {
+          "t": 27,
+          "count": 10,
+          "errors": 8,
+          "avg": 5371.2,
+          "p50": 5241.9,
+          "p95": 5500.6
+        },
+        {
+          "t": 28,
+          "count": 13,
+          "errors": 12,
+          "avg": 6158.8,
+          "p50": 6158.8,
+          "p95": 6158.8
+        },
+        {
+          "t": 29,
+          "count": 11,
+          "errors": 7,
+          "avg": 6664.9,
+          "p50": 6633.4,
+          "p95": 6751.3
+        },
+        {
+          "t": 30,
+          "count": 3,
+          "errors": 3,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 31,
+          "count": 5,
+          "errors": 3,
+          "avg": 8090.3,
+          "p50": 7939.5,
+          "p95": 8241
+        },
+        {
+          "t": 32,
+          "count": 5,
+          "errors": 4,
+          "avg": 8541.9,
+          "p50": 8541.9,
+          "p95": 8541.9
+        },
+        {
+          "t": 33,
+          "count": 4,
+          "errors": 1,
+          "avg": 9509.4,
+          "p50": 9513.9,
+          "p95": 9561.2
+        },
+        {
+          "t": 34,
+          "count": 5,
+          "errors": 3,
+          "avg": 10351.7,
+          "p50": 10060.2,
+          "p95": 10643.2
+        },
+        {
+          "t": 35,
+          "count": 6,
+          "errors": 4,
+          "avg": 11137.8,
+          "p50": 10709.5,
+          "p95": 11566.1
+        },
+        {
+          "t": 36,
+          "count": 7,
+          "errors": 5,
+          "avg": 11978.8,
+          "p50": 11968.5,
+          "p95": 11989.1
+        },
+        {
+          "t": 37,
+          "count": 8,
+          "errors": 6,
+          "avg": 12448.1,
+          "p50": 12100.4,
+          "p95": 12795.8
+        },
+        {
+          "t": 38,
+          "count": 3,
+          "errors": 2,
+          "avg": 12892.5,
+          "p50": 12892.5,
+          "p95": 12892.5
+        },
+        {
+          "t": 39,
+          "count": 3,
+          "errors": 3,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 40,
+          "count": 9,
+          "errors": 7,
+          "avg": 14088.7,
+          "p50": 13963.9,
+          "p95": 14213.5
+        },
+        {
+          "t": 41,
+          "count": 9,
+          "errors": 6,
+          "avg": 14754.4,
+          "p50": 14756.9,
+          "p95": 14839.5
+        },
+        {
+          "t": 42,
+          "count": 9,
+          "errors": 9,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 43,
+          "count": 13,
+          "errors": 13,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 44,
+          "count": 11,
+          "errors": 11,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        }
+      ]
+    },
+    {
+      "suite": "db",
+      "pool": 15,
+      "mode": "transaction",
+      "level": "heavy",
+      "users": 100,
+      "wallMs": 36210,
+      "aborted": false,
+      "totals": {
+        "count": 342,
+        "ok": 220,
+        "errors": 122,
+        "errorRate": 35.7,
+        "rps": 9.4,
+        "min": 927.5,
+        "avg": 6611.8,
+        "p50": 6594.9,
+        "p90": 10642.5,
+        "p95": 13338.5,
+        "p99": 14818.4,
+        "max": 14962.4
+      },
+      "scenarios": [
+        {
+          "id": "db.ping",
+          "label": "Round trip only (SELECT 1)",
+          "count": 80,
+          "ok": 80,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 2.2,
+          "min": 927.5,
+          "avg": 5409.4,
+          "p50": 6394.9,
+          "p90": 7165.4,
+          "p95": 7348.8,
+          "p99": 9585.1,
+          "max": 9585.1,
+          "errorReasons": {}
+        },
+        {
+          "id": "db.listEvents",
+          "label": "Event listing, soonest first",
+          "count": 80,
+          "ok": 10,
+          "errors": 70,
+          "errorRate": 87.5,
+          "rps": 2.2,
+          "min": 10642.5,
+          "avg": 13748,
+          "p50": 13775.1,
+          "p90": 14917.3,
+          "p95": 14962.4,
+          "p99": 14962.4,
+          "max": 14962.4,
+          "errorReasons": {
+            "Timeout >15s": 70
+          }
+        },
+        {
+          "id": "db.listEvents.popular",
+          "label": "Event listing, most popular",
+          "count": 80,
+          "ok": 28,
+          "errors": 52,
+          "errorRate": 65,
+          "rps": 2.2,
+          "min": 7312.5,
+          "avg": 10851.3,
+          "p50": 10501,
+          "p90": 13986.3,
+          "p95": 14525.2,
+          "p99": 14650.8,
+          "max": 14650.8,
+          "errorReasons": {
+            "Timeout >15s": 52
+          }
+        },
+        {
+          "id": "db.eventById",
+          "label": "One event with venue and tickets",
+          "count": 42,
+          "ok": 42,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 1.2,
+          "min": 1637.3,
+          "avg": 6950.2,
+          "p50": 8083.8,
+          "p90": 9626.7,
+          "p95": 9779.2,
+          "p99": 9970.4,
+          "max": 9970.4,
+          "errorReasons": {}
+        },
+        {
+          "id": "db.venues",
+          "label": "All venues",
+          "count": 60,
+          "ok": 60,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 1.7,
+          "min": 931.6,
+          "avg": 4810.5,
+          "p50": 4199.7,
+          "p90": 6785.2,
+          "p95": 7067.5,
+          "p99": 7466.5,
+          "max": 7466.5,
+          "errorReasons": {}
+        }
+      ],
+      "timeline": [
+        {
+          "t": 0,
+          "count": 5,
+          "errors": 0,
+          "avg": 930.6,
+          "p50": 930.3,
+          "p95": 934.7
+        },
+        {
+          "t": 1,
+          "count": 6,
+          "errors": 0,
+          "avg": 1655.8,
+          "p50": 1637.9,
+          "p95": 1845.3
+        },
+        {
+          "t": 2,
+          "count": 11,
+          "errors": 0,
+          "avg": 2812.1,
+          "p50": 2779.7,
+          "p95": 2995.7
+        },
+        {
+          "t": 3,
+          "count": 8,
+          "errors": 0,
+          "avg": 3811.5,
+          "p50": 3734.6,
+          "p95": 3908.3
+        },
+        {
+          "t": 4,
+          "count": 6,
+          "errors": 0,
+          "avg": 4517.7,
+          "p50": 4511.4,
+          "p95": 4705
+        },
+        {
+          "t": 5,
+          "count": 7,
+          "errors": 0,
+          "avg": 5547.4,
+          "p50": 5521.7,
+          "p95": 5915.6
+        },
+        {
+          "t": 6,
+          "count": 9,
+          "errors": 0,
+          "avg": 6596.9,
+          "p50": 6610.6,
+          "p95": 6785.2
+        },
+        {
+          "t": 7,
+          "count": 6,
+          "errors": 0,
+          "avg": 7467.7,
+          "p50": 7309,
+          "p95": 7996.7
+        },
+        {
+          "t": 8,
+          "count": 8,
+          "errors": 0,
+          "avg": 7425.5,
+          "p50": 7160.9,
+          "p95": 8296.9
+        },
+        {
+          "t": 9,
+          "count": 7,
+          "errors": 0,
+          "avg": 6811.1,
+          "p50": 6789.6,
+          "p95": 7133.5
+        },
+        {
+          "t": 10,
+          "count": 5,
+          "errors": 0,
+          "avg": 6635.4,
+          "p50": 6440.6,
+          "p95": 7184.5
+        },
+        {
+          "t": 11,
+          "count": 8,
+          "errors": 0,
+          "avg": 6516.7,
+          "p50": 6516.7,
+          "p95": 6748.8
+        },
+        {
+          "t": 12,
+          "count": 6,
+          "errors": 0,
+          "avg": 6375.9,
+          "p50": 6372.4,
+          "p95": 6526.6
+        },
+        {
+          "t": 13,
+          "count": 5,
+          "errors": 0,
+          "avg": 6396.4,
+          "p50": 6417.4,
+          "p95": 6576.3
+        },
+        {
+          "t": 14,
+          "count": 4,
+          "errors": 0,
+          "avg": 10633.5,
+          "p50": 6352.3,
+          "p95": 14962.4
+        },
+        {
+          "t": 15,
+          "count": 44,
+          "errors": 41,
+          "avg": 6792.9,
+          "p50": 6799.9,
+          "p95": 6899.2
+        },
+        {
+          "t": 16,
+          "count": 5,
+          "errors": 2,
+          "avg": 6978.1,
+          "p50": 6871.3,
+          "p95": 7241.2
+        },
+        {
+          "t": 17,
+          "count": 7,
+          "errors": 2,
+          "avg": 7030.1,
+          "p50": 7101.7,
+          "p95": 7296.5
+        },
+        {
+          "t": 18,
+          "count": 7,
+          "errors": 5,
+          "avg": 6769.5,
+          "p50": 6769,
+          "p95": 6770.1
+        },
+        {
+          "t": 19,
+          "count": 4,
+          "errors": 2,
+          "avg": 6839.7,
+          "p50": 6696.8,
+          "p95": 6982.7
+        },
+        {
+          "t": 20,
+          "count": 4,
+          "errors": 2,
+          "avg": 7113.8,
+          "p50": 6951.1,
+          "p95": 7276.4
+        },
+        {
+          "t": 21,
+          "count": 6,
+          "errors": 3,
+          "avg": 7177.4,
+          "p50": 7165.4,
+          "p95": 7348.8
+        },
+        {
+          "t": 22,
+          "count": 1,
+          "errors": 1,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 23,
+          "count": 12,
+          "errors": 4,
+          "avg": 8460.4,
+          "p50": 8439.9,
+          "p95": 8988
+        },
+        {
+          "t": 24,
+          "count": 17,
+          "errors": 4,
+          "avg": 9575.6,
+          "p50": 9554.8,
+          "p95": 9970.4
+        },
+        {
+          "t": 25,
+          "count": 2,
+          "errors": 2,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 26,
+          "count": 4,
+          "errors": 4,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 27,
+          "count": 16,
+          "errors": 3,
+          "avg": 3797.1,
+          "p50": 3799.7,
+          "p95": 4199.7
+        },
+        {
+          "t": 28,
+          "count": 10,
+          "errors": 3,
+          "avg": 3470.2,
+          "p50": 3469,
+          "p95": 3549.4
+        },
+        {
+          "t": 29,
+          "count": 2,
+          "errors": 2,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 30,
+          "count": 26,
+          "errors": 23,
+          "avg": 3516.4,
+          "p50": 3523.4,
+          "p95": 3540.6
+        },
+        {
+          "t": 31,
+          "count": 15,
+          "errors": 5,
+          "avg": 3825.8,
+          "p50": 3797.5,
+          "p95": 3969.8
+        },
+        {
+          "t": 32,
+          "count": 14,
+          "errors": 7,
+          "avg": 4121.2,
+          "p50": 4085,
+          "p95": 4234.9
+        },
+        {
+          "t": 33,
+          "count": 7,
+          "errors": 7,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 34,
+          "count": 16,
+          "errors": 0,
+          "avg": 12642.5,
+          "p50": 13443.9,
+          "p95": 14818.4
+        },
+        {
+          "t": 35,
+          "count": 18,
+          "errors": 0,
+          "avg": 10404.1,
+          "p50": 10492.7,
+          "p95": 12535.4
+        },
+        {
+          "t": 36,
+          "count": 4,
+          "errors": 0,
+          "avg": 7709,
+          "p50": 7444.7,
+          "p95": 8039.6
+        }
+      ]
+    },
+    {
+      "suite": "db",
+      "pool": 30,
+      "mode": "transaction",
+      "level": "heavy",
+      "users": 100,
+      "wallMs": 41073,
+      "aborted": false,
+      "totals": {
+        "count": 548,
+        "ok": 502,
+        "errors": 46,
+        "errorRate": 8.4,
+        "rps": 13.3,
+        "min": 363.9,
+        "avg": 5597.8,
+        "p50": 5782.5,
+        "p90": 9708.2,
+        "p95": 11523.4,
+        "p99": 14193.9,
+        "max": 14840.5
+      },
+      "scenarios": [
+        {
+          "id": "db.ping",
+          "label": "Round trip only (SELECT 1)",
+          "count": 107,
+          "ok": 107,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 2.6,
+          "min": 363.9,
+          "avg": 3106.8,
+          "p50": 2448.6,
+          "p90": 6059.9,
+          "p95": 7009.3,
+          "p99": 7620.7,
+          "max": 7938.4,
+          "errorReasons": {}
+        },
+        {
+          "id": "db.listEvents",
+          "label": "Event listing, soonest first",
+          "count": 107,
+          "ok": 87,
+          "errors": 20,
+          "errorRate": 18.7,
+          "rps": 2.6,
+          "min": 4689.9,
+          "avg": 7585.4,
+          "p50": 7544.5,
+          "p90": 8958.2,
+          "p95": 11170.3,
+          "p99": 11621.4,
+          "max": 11621.4,
+          "errorReasons": {
+            "Timeout >15s": 20
+          }
+        },
+        {
+          "id": "db.listEvents.popular",
+          "label": "Event listing, most popular",
+          "count": 116,
+          "ok": 90,
+          "errors": 26,
+          "errorRate": 22.4,
+          "rps": 2.8,
+          "min": 5003.6,
+          "avg": 9725.8,
+          "p50": 9580.6,
+          "p90": 13746.6,
+          "p95": 14488,
+          "p99": 14840.5,
+          "max": 14840.5,
+          "errorReasons": {
+            "Timeout >15s": 26
+          }
+        },
+        {
+          "id": "db.eventById",
+          "label": "One event with venue and tickets",
+          "count": 114,
+          "ok": 114,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 2.8,
+          "min": 684.2,
+          "avg": 5039.1,
+          "p50": 5954.4,
+          "p90": 7247.1,
+          "p95": 8192.4,
+          "p99": 8394,
+          "max": 8435,
+          "errorReasons": {}
+        },
+        {
+          "id": "db.venues",
+          "label": "All venues",
+          "count": 104,
+          "ok": 104,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 2.5,
+          "min": 374.5,
+          "avg": 3538.1,
+          "p50": 2468.5,
+          "p90": 6027.5,
+          "p95": 6276.7,
+          "p99": 7267.3,
+          "max": 7381.6,
+          "errorReasons": {}
+        }
+      ],
+      "timeline": [
+        {
+          "t": 0,
+          "count": 18,
+          "errors": 0,
+          "avg": 593.3,
+          "p50": 401.3,
+          "p95": 992.4
+        },
+        {
+          "t": 1,
+          "count": 29,
+          "errors": 0,
+          "avg": 1491.8,
+          "p50": 1538.8,
+          "p95": 1924.3
+        },
+        {
+          "t": 2,
+          "count": 20,
+          "errors": 0,
+          "avg": 2300.4,
+          "p50": 2214.8,
+          "p95": 2781.1
+        },
+        {
+          "t": 3,
+          "count": 21,
+          "errors": 0,
+          "avg": 2105.9,
+          "p50": 2123.3,
+          "p95": 2147
+        },
+        {
+          "t": 4,
+          "count": 17,
+          "errors": 0,
+          "avg": 2480,
+          "p50": 2063.3,
+          "p95": 4712
+        },
+        {
+          "t": 5,
+          "count": 25,
+          "errors": 0,
+          "avg": 4652.4,
+          "p50": 5207.9,
+          "p95": 5909.7
+        },
+        {
+          "t": 6,
+          "count": 21,
+          "errors": 0,
+          "avg": 5209.3,
+          "p50": 6480.5,
+          "p95": 6957.1
+        },
+        {
+          "t": 7,
+          "count": 18,
+          "errors": 0,
+          "avg": 5399.6,
+          "p50": 6893.3,
+          "p95": 7588.2
+        },
+        {
+          "t": 8,
+          "count": 17,
+          "errors": 0,
+          "avg": 4979.1,
+          "p50": 3055.9,
+          "p95": 7372.9
+        },
+        {
+          "t": 9,
+          "count": 15,
+          "errors": 0,
+          "avg": 4986.5,
+          "p50": 3048.1,
+          "p95": 7478.5
+        },
+        {
+          "t": 10,
+          "count": 13,
+          "errors": 0,
+          "avg": 4950.2,
+          "p50": 3031.1,
+          "p95": 7934.5
+        },
+        {
+          "t": 11,
+          "count": 19,
+          "errors": 0,
+          "avg": 4974.7,
+          "p50": 2535.6,
+          "p95": 7906.1
+        },
+        {
+          "t": 12,
+          "count": 18,
+          "errors": 0,
+          "avg": 6365.4,
+          "p50": 7715.2,
+          "p95": 8115.5
+        },
+        {
+          "t": 13,
+          "count": 18,
+          "errors": 0,
+          "avg": 5252.6,
+          "p50": 2661.8,
+          "p95": 8187.6
+        },
+        {
+          "t": 14,
+          "count": 17,
+          "errors": 0,
+          "avg": 6166.8,
+          "p50": 8002.6,
+          "p95": 8265.7
+        },
+        {
+          "t": 15,
+          "count": 10,
+          "errors": 0,
+          "avg": 7042.1,
+          "p50": 8541.1,
+          "p95": 8764.2
+        },
+        {
+          "t": 16,
+          "count": 6,
+          "errors": 0,
+          "avg": 9247.4,
+          "p50": 9164.4,
+          "p95": 9580.6
+        },
+        {
+          "t": 17,
+          "count": 9,
+          "errors": 0,
+          "avg": 6883.9,
+          "p50": 5096.8,
+          "p95": 9708.2
+        },
+        {
+          "t": 18,
+          "count": 4,
+          "errors": 0,
+          "avg": 6689.6,
+          "p50": 5261.2,
+          "p95": 10846.9
+        },
+        {
+          "t": 19,
+          "count": 8,
+          "errors": 0,
+          "avg": 9068.6,
+          "p50": 10695.9,
+          "p95": 11113.1
+        },
+        {
+          "t": 20,
+          "count": 6,
+          "errors": 0,
+          "avg": 8971.5,
+          "p50": 6541.4,
+          "p95": 11851.3
+        },
+        {
+          "t": 21,
+          "count": 7,
+          "errors": 0,
+          "avg": 9935.5,
+          "p50": 11845.1,
+          "p95": 12216.9
+        },
+        {
+          "t": 22,
+          "count": 5,
+          "errors": 0,
+          "avg": 8019.1,
+          "p50": 7012.7,
+          "p95": 12333.5
+        },
+        {
+          "t": 23,
+          "count": 10,
+          "errors": 0,
+          "avg": 8261.4,
+          "p50": 6511.5,
+          "p95": 13088.2
+        },
+        {
+          "t": 24,
+          "count": 9,
+          "errors": 0,
+          "avg": 8115.6,
+          "p50": 6676.9,
+          "p95": 14193.9
+        },
+        {
+          "t": 25,
+          "count": 14,
+          "errors": 0,
+          "avg": 9546.6,
+          "p50": 6316.2,
+          "p95": 14605.2
+        },
+        {
+          "t": 26,
+          "count": 10,
+          "errors": 3,
+          "avg": 8633.6,
+          "p50": 6569.1,
+          "p95": 14840.5
+        },
+        {
+          "t": 27,
+          "count": 18,
+          "errors": 8,
+          "avg": 5981.4,
+          "p50": 5880.1,
+          "p95": 6569.9
+        },
+        {
+          "t": 28,
+          "count": 27,
+          "errors": 13,
+          "avg": 5322.3,
+          "p50": 5163.9,
+          "p95": 6064.9
+        },
+        {
+          "t": 29,
+          "count": 19,
+          "errors": 12,
+          "avg": 5407.9,
+          "p50": 5312.3,
+          "p95": 5954.4
+        },
+        {
+          "t": 30,
+          "count": 18,
+          "errors": 7,
+          "avg": 5334,
+          "p50": 5244.9,
+          "p95": 5812.8
+        },
+        {
+          "t": 31,
+          "count": 10,
+          "errors": 2,
+          "avg": 5654.5,
+          "p50": 5564.4,
+          "p95": 6026.3
+        },
+        {
+          "t": 32,
+          "count": 9,
+          "errors": 1,
+          "avg": 5843.8,
+          "p50": 5746.3,
+          "p95": 6278.7
+        },
+        {
+          "t": 33,
+          "count": 10,
+          "errors": 0,
+          "avg": 6032.8,
+          "p50": 6059.6,
+          "p95": 6327
+        },
+        {
+          "t": 34,
+          "count": 4,
+          "errors": 0,
+          "avg": 6576.4,
+          "p50": 6621.3,
+          "p95": 6760.5
+        },
+        {
+          "t": 35,
+          "count": 10,
+          "errors": 0,
+          "avg": 7092,
+          "p50": 7014.8,
+          "p95": 7380.4
+        },
+        {
+          "t": 36,
+          "count": 9,
+          "errors": 0,
+          "avg": 7631.2,
+          "p50": 7620.7,
+          "p95": 8075.2
+        },
+        {
+          "t": 37,
+          "count": 6,
+          "errors": 0,
+          "avg": 8269,
+          "p50": 8292.9,
+          "p95": 8435
+        },
+        {
+          "t": 38,
+          "count": 1,
+          "errors": 0,
+          "avg": 8269.9,
+          "p50": 8269.9,
+          "p95": 8269.9
+        },
+        {
+          "t": 39,
+          "count": 9,
+          "errors": 0,
+          "avg": 11393.1,
+          "p50": 11414,
+          "p95": 11740.9
+        },
+        {
+          "t": 40,
+          "count": 11,
+          "errors": 0,
+          "avg": 11306.6,
+          "p50": 11445.3,
+          "p95": 11906.1
+        },
+        {
+          "t": 41,
+          "count": 3,
+          "errors": 0,
+          "avg": 11448.7,
+          "p50": 11483.5,
+          "p95": 11621.4
+        }
+      ]
+    },
+    {
+      "suite": "db",
+      "pool": 60,
+      "mode": "transaction",
+      "level": "heavy",
+      "users": 100,
+      "wallMs": 42800,
+      "aborted": false,
+      "totals": {
+        "count": 366,
+        "ok": 231,
+        "errors": 135,
+        "errorRate": 36.9,
+        "rps": 8.6,
+        "min": 1137.6,
+        "avg": 6504.2,
+        "p50": 5664.4,
+        "p90": 13064.5,
+        "p95": 14052.3,
+        "p99": 14674.6,
+        "max": 14873.3
+      },
+      "scenarios": [
+        {
+          "id": "db.ping",
+          "label": "Round trip only (SELECT 1)",
+          "count": 80,
+          "ok": 80,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 1.9,
+          "min": 1137.6,
+          "avg": 4754.9,
+          "p50": 5229.9,
+          "p90": 6038.1,
+          "p95": 6327.7,
+          "p99": 7037.1,
+          "max": 7037.1,
+          "errorReasons": {}
+        },
+        {
+          "id": "db.listEvents",
+          "label": "Event listing, soonest first",
+          "count": 85,
+          "ok": 18,
+          "errors": 67,
+          "errorRate": 78.8,
+          "rps": 2,
+          "min": 12290.4,
+          "avg": 13386.9,
+          "p50": 13297.6,
+          "p90": 14649.3,
+          "p95": 14663,
+          "p99": 14663,
+          "max": 14663,
+          "errorReasons": {
+            "Timeout >15s": 67
+          }
+        },
+        {
+          "id": "db.listEvents.popular",
+          "label": "Event listing, most popular",
+          "count": 88,
+          "ok": 20,
+          "errors": 68,
+          "errorRate": 77.3,
+          "rps": 2.1,
+          "min": 12290.9,
+          "avg": 13651.8,
+          "p50": 13627.3,
+          "p90": 14674.6,
+          "p95": 14794.5,
+          "p99": 14873.3,
+          "max": 14873.3,
+          "errorReasons": {
+            "Timeout >15s": 68
+          }
+        },
+        {
+          "id": "db.eventById",
+          "label": "One event with venue and tickets",
+          "count": 53,
+          "ok": 53,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 1.2,
+          "min": 1849.9,
+          "avg": 5841.4,
+          "p50": 5706.2,
+          "p90": 7973.7,
+          "p95": 8145.5,
+          "p99": 8559.3,
+          "max": 8559.3,
+          "errorReasons": {}
+        },
+        {
+          "id": "db.venues",
+          "label": "All venues",
+          "count": 60,
+          "ok": 60,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 1.4,
+          "min": 1138.2,
+          "avg": 4974.7,
+          "p50": 5499.3,
+          "p90": 6040.1,
+          "p95": 6577.2,
+          "p99": 6677,
+          "max": 6677,
+          "errorReasons": {}
+        }
+      ],
+      "timeline": [
+        {
+          "t": 0,
+          "count": 0,
+          "errors": 0,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 1,
+          "count": 16,
+          "errors": 0,
+          "avg": 1540.3,
+          "p50": 1848.9,
+          "p95": 1854.5
+        },
+        {
+          "t": 2,
+          "count": 16,
+          "errors": 0,
+          "avg": 2566.7,
+          "p50": 2811.6,
+          "p95": 2814.8
+        },
+        {
+          "t": 3,
+          "count": 7,
+          "errors": 0,
+          "avg": 3592,
+          "p50": 3592.2,
+          "p95": 3593.7
+        },
+        {
+          "t": 4,
+          "count": 7,
+          "errors": 0,
+          "avg": 4370.4,
+          "p50": 4334.4,
+          "p95": 4463.7
+        },
+        {
+          "t": 5,
+          "count": 8,
+          "errors": 0,
+          "avg": 5705.2,
+          "p50": 5705.4,
+          "p95": 5706.4
+        },
+        {
+          "t": 6,
+          "count": 7,
+          "errors": 0,
+          "avg": 6254.2,
+          "p50": 6577.2,
+          "p95": 6583.1
+        },
+        {
+          "t": 7,
+          "count": 6,
+          "errors": 0,
+          "avg": 5944.3,
+          "p50": 5515.8,
+          "p95": 7370.8
+        },
+        {
+          "t": 8,
+          "count": 11,
+          "errors": 0,
+          "avg": 6037.2,
+          "p50": 6027.3,
+          "p95": 6677
+        },
+        {
+          "t": 9,
+          "count": 5,
+          "errors": 0,
+          "avg": 5883.2,
+          "p50": 6030.8,
+          "p95": 6031.2
+        },
+        {
+          "t": 10,
+          "count": 8,
+          "errors": 0,
+          "avg": 5353,
+          "p50": 5219.8,
+          "p95": 6161.3
+        },
+        {
+          "t": 11,
+          "count": 6,
+          "errors": 0,
+          "avg": 5262.3,
+          "p50": 4836,
+          "p95": 5706.4
+        },
+        {
+          "t": 12,
+          "count": 8,
+          "errors": 0,
+          "avg": 8836.7,
+          "p50": 5664.6,
+          "p95": 12612.5
+        },
+        {
+          "t": 13,
+          "count": 12,
+          "errors": 0,
+          "avg": 12150.2,
+          "p50": 13334.1,
+          "p95": 13948
+        },
+        {
+          "t": 14,
+          "count": 13,
+          "errors": 0,
+          "avg": 11025.9,
+          "p50": 14052.9,
+          "p95": 14794.5
+        },
+        {
+          "t": 15,
+          "count": 23,
+          "errors": 18,
+          "avg": 5582.1,
+          "p50": 5639.2,
+          "p95": 5653.6
+        },
+        {
+          "t": 16,
+          "count": 14,
+          "errors": 9,
+          "avg": 5255.2,
+          "p50": 5319.6,
+          "p95": 5491.8
+        },
+        {
+          "t": 17,
+          "count": 7,
+          "errors": 5,
+          "avg": 4665.6,
+          "p50": 4560.2,
+          "p95": 4770.9
+        },
+        {
+          "t": 18,
+          "count": 6,
+          "errors": 3,
+          "avg": 5756.3,
+          "p50": 5748.8,
+          "p95": 5845.8
+        },
+        {
+          "t": 19,
+          "count": 7,
+          "errors": 3,
+          "avg": 5501.1,
+          "p50": 5435,
+          "p95": 5628.5
+        },
+        {
+          "t": 20,
+          "count": 7,
+          "errors": 0,
+          "avg": 5697.5,
+          "p50": 5672.7,
+          "p95": 5833.5
+        },
+        {
+          "t": 21,
+          "count": 2,
+          "errors": 2,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 22,
+          "count": 7,
+          "errors": 3,
+          "avg": 7968.4,
+          "p50": 7963.3,
+          "p95": 7973.7
+        },
+        {
+          "t": 23,
+          "count": 7,
+          "errors": 5,
+          "avg": 8218.1,
+          "p50": 8145.5,
+          "p95": 8290.6
+        },
+        {
+          "t": 24,
+          "count": 6,
+          "errors": 1,
+          "avg": 5946.7,
+          "p50": 5919.2,
+          "p95": 6107.5
+        },
+        {
+          "t": 25,
+          "count": 10,
+          "errors": 5,
+          "avg": 5452.7,
+          "p50": 5323.8,
+          "p95": 5773.8
+        },
+        {
+          "t": 26,
+          "count": 7,
+          "errors": 3,
+          "avg": 5421.6,
+          "p50": 5360,
+          "p95": 5499.3
+        },
+        {
+          "t": 27,
+          "count": 9,
+          "errors": 5,
+          "avg": 4967.9,
+          "p50": 5009.8,
+          "p95": 5015
+        },
+        {
+          "t": 28,
+          "count": 9,
+          "errors": 7,
+          "avg": 4983.8,
+          "p50": 4881.4,
+          "p95": 5086.1
+        },
+        {
+          "t": 29,
+          "count": 15,
+          "errors": 10,
+          "avg": 5009.8,
+          "p50": 4969.1,
+          "p95": 5161.6
+        },
+        {
+          "t": 30,
+          "count": 15,
+          "errors": 12,
+          "avg": 5136.7,
+          "p50": 5245,
+          "p95": 5246.8
+        },
+        {
+          "t": 31,
+          "count": 20,
+          "errors": 14,
+          "avg": 5284.9,
+          "p50": 5229.9,
+          "p95": 5463.6
+        },
+        {
+          "t": 32,
+          "count": 7,
+          "errors": 7,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 33,
+          "count": 3,
+          "errors": 3,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 34,
+          "count": 9,
+          "errors": 3,
+          "avg": 6681.3,
+          "p50": 6786.3,
+          "p95": 6983.6
+        },
+        {
+          "t": 35,
+          "count": 6,
+          "errors": 0,
+          "avg": 7381.7,
+          "p50": 7307.4,
+          "p95": 7710
+        },
+        {
+          "t": 36,
+          "count": 5,
+          "errors": 2,
+          "avg": 7845.8,
+          "p50": 7774.5,
+          "p95": 8027.5
+        },
+        {
+          "t": 37,
+          "count": 6,
+          "errors": 3,
+          "avg": 7944.6,
+          "p50": 7909.4,
+          "p95": 8032
+        },
+        {
+          "t": 38,
+          "count": 6,
+          "errors": 5,
+          "avg": 8559.3,
+          "p50": 8559.3,
+          "p95": 8559.3
+        },
+        {
+          "t": 39,
+          "count": 1,
+          "errors": 1,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 40,
+          "count": 5,
+          "errors": 5,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 41,
+          "count": 7,
+          "errors": 1,
+          "avg": 14189,
+          "p50": 14240,
+          "p95": 14873.3
+        },
+        {
+          "t": 42,
+          "count": 10,
+          "errors": 0,
+          "avg": 12875.9,
+          "p50": 12772.3,
+          "p95": 13716.5
+        }
+      ]
+    },
+    {
+      "suite": "db",
+      "pool": 100,
+      "mode": "transaction",
+      "level": "heavy",
+      "users": 100,
+      "wallMs": 42429,
+      "aborted": false,
+      "totals": {
+        "count": 365,
+        "ok": 238,
+        "errors": 127,
+        "errorRate": 34.8,
+        "rps": 8.6,
+        "min": 1052.6,
+        "avg": 6644.6,
+        "p50": 5500.8,
+        "p90": 12847.5,
+        "p95": 13897.5,
+        "p99": 14838.9,
+        "max": 14879.1
+      },
+      "scenarios": [
+        {
+          "id": "db.ping",
+          "label": "Round trip only (SELECT 1)",
+          "count": 79,
+          "ok": 79,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 1.9,
+          "min": 1052.6,
+          "avg": 4694.9,
+          "p50": 5081.3,
+          "p90": 6010.9,
+          "p95": 6105.1,
+          "p99": 6600.5,
+          "max": 6600.5,
+          "errorReasons": {}
+        },
+        {
+          "id": "db.listEvents",
+          "label": "Event listing, soonest first",
+          "count": 86,
+          "ok": 17,
+          "errors": 69,
+          "errorRate": 80.2,
+          "rps": 2,
+          "min": 11816.1,
+          "avg": 12694.7,
+          "p50": 12515.7,
+          "p90": 13898.4,
+          "p95": 14595.3,
+          "p99": 14595.3,
+          "max": 14595.3,
+          "errorReasons": {
+            "Timeout >15s": 69
+          }
+        },
+        {
+          "id": "db.listEvents.popular",
+          "label": "Event listing, most popular",
+          "count": 89,
+          "ok": 31,
+          "errors": 58,
+          "errorRate": 65.2,
+          "rps": 2.1,
+          "min": 11347.4,
+          "avg": 13118.4,
+          "p50": 13178.4,
+          "p90": 14837.1,
+          "p95": 14858.8,
+          "p99": 14879.1,
+          "max": 14879.1,
+          "errorReasons": {
+            "Timeout >15s": 58
+          }
+        },
+        {
+          "id": "db.eventById",
+          "label": "One event with venue and tickets",
+          "count": 51,
+          "ok": 51,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 1.2,
+          "min": 1747.4,
+          "avg": 5746,
+          "p50": 6187.8,
+          "p90": 7075.1,
+          "p95": 7133.1,
+          "p99": 10455.2,
+          "max": 10455.2,
+          "errorReasons": {}
+        },
+        {
+          "id": "db.venues",
+          "label": "All venues",
+          "count": 60,
+          "ok": 60,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 1.4,
+          "min": 1059.2,
+          "avg": 4916.3,
+          "p50": 4957.3,
+          "p90": 6587.4,
+          "p95": 8395.9,
+          "p99": 9705.3,
+          "max": 9705.3,
+          "errorReasons": {}
+        }
+      ],
+      "timeline": [
+        {
+          "t": 0,
+          "count": 0,
+          "errors": 0,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 1,
+          "count": 14,
+          "errors": 0,
+          "avg": 1354.5,
+          "p50": 1060.1,
+          "p95": 1758.1
+        },
+        {
+          "t": 2,
+          "count": 5,
+          "errors": 0,
+          "avg": 2435.6,
+          "p50": 2436,
+          "p95": 2438.3
+        },
+        {
+          "t": 3,
+          "count": 18,
+          "errors": 0,
+          "avg": 3377.2,
+          "p50": 3131.4,
+          "p95": 3883.6
+        },
+        {
+          "t": 4,
+          "count": 9,
+          "errors": 0,
+          "avg": 4619.9,
+          "p50": 4613.1,
+          "p95": 4635.9
+        },
+        {
+          "t": 5,
+          "count": 10,
+          "errors": 0,
+          "avg": 5239.5,
+          "p50": 5276,
+          "p95": 5277.5
+        },
+        {
+          "t": 6,
+          "count": 8,
+          "errors": 0,
+          "avg": 5447.8,
+          "p50": 4965.6,
+          "p95": 6715.7
+        },
+        {
+          "t": 7,
+          "count": 5,
+          "errors": 0,
+          "avg": 4866.5,
+          "p50": 4999.6,
+          "p95": 5011.7
+        },
+        {
+          "t": 8,
+          "count": 14,
+          "errors": 0,
+          "avg": 4767.9,
+          "p50": 4957.5,
+          "p95": 5087.6
+        },
+        {
+          "t": 9,
+          "count": 9,
+          "errors": 0,
+          "avg": 5301.2,
+          "p50": 5057.6,
+          "p95": 9705.3
+        },
+        {
+          "t": 10,
+          "count": 3,
+          "errors": 0,
+          "avg": 6933.5,
+          "p50": 5177.5,
+          "p95": 10455.2
+        },
+        {
+          "t": 11,
+          "count": 14,
+          "errors": 0,
+          "avg": 9796.1,
+          "p50": 11350,
+          "p95": 11818.1
+        },
+        {
+          "t": 12,
+          "count": 7,
+          "errors": 0,
+          "avg": 9329.6,
+          "p50": 12514.8,
+          "p95": 12532.4
+        },
+        {
+          "t": 13,
+          "count": 17,
+          "errors": 0,
+          "avg": 10697.1,
+          "p50": 13178.4,
+          "p95": 13904.9
+        },
+        {
+          "t": 14,
+          "count": 2,
+          "errors": 0,
+          "avg": 14606.8,
+          "p50": 14595.3,
+          "p95": 14618.2
+        },
+        {
+          "t": 15,
+          "count": 20,
+          "errors": 13,
+          "avg": 5666.6,
+          "p50": 5503.6,
+          "p95": 6080.5
+        },
+        {
+          "t": 16,
+          "count": 10,
+          "errors": 8,
+          "avg": 5593.9,
+          "p50": 5226.4,
+          "p95": 5961.3
+        },
+        {
+          "t": 17,
+          "count": 8,
+          "errors": 1,
+          "avg": 5889.2,
+          "p50": 5745.1,
+          "p95": 6405.8
+        },
+        {
+          "t": 18,
+          "count": 8,
+          "errors": 7,
+          "avg": 6573.7,
+          "p50": 6573.7,
+          "p95": 6573.7
+        },
+        {
+          "t": 19,
+          "count": 7,
+          "errors": 1,
+          "avg": 6359.5,
+          "p50": 6187.8,
+          "p95": 6779.8
+        },
+        {
+          "t": 20,
+          "count": 7,
+          "errors": 4,
+          "avg": 6834.4,
+          "p50": 6838.1,
+          "p95": 6838.9
+        },
+        {
+          "t": 21,
+          "count": 6,
+          "errors": 4,
+          "avg": 6659.2,
+          "p50": 6559.4,
+          "p95": 6759.1
+        },
+        {
+          "t": 22,
+          "count": 6,
+          "errors": 2,
+          "avg": 6285.4,
+          "p50": 5698.8,
+          "p95": 7119.1
+        },
+        {
+          "t": 23,
+          "count": 12,
+          "errors": 8,
+          "avg": 6410.6,
+          "p50": 6412.2,
+          "p95": 8013.4
+        },
+        {
+          "t": 24,
+          "count": 9,
+          "errors": 2,
+          "avg": 5749.9,
+          "p50": 5612.7,
+          "p95": 7142.1
+        },
+        {
+          "t": 25,
+          "count": 3,
+          "errors": 2,
+          "avg": 5978.6,
+          "p50": 5978.6,
+          "p95": 5978.6
+        },
+        {
+          "t": 26,
+          "count": 9,
+          "errors": 5,
+          "avg": 4697.5,
+          "p50": 4685.3,
+          "p95": 4790.1
+        },
+        {
+          "t": 27,
+          "count": 9,
+          "errors": 6,
+          "avg": 4549.1,
+          "p50": 4647.6,
+          "p95": 4648.6
+        },
+        {
+          "t": 28,
+          "count": 10,
+          "errors": 9,
+          "avg": 4650.2,
+          "p50": 4650.2,
+          "p95": 4650.2
+        },
+        {
+          "t": 29,
+          "count": 6,
+          "errors": 1,
+          "avg": 7194.1,
+          "p50": 8378.7,
+          "p95": 8828.7
+        },
+        {
+          "t": 30,
+          "count": 23,
+          "errors": 16,
+          "avg": 6301.2,
+          "p50": 5766.8,
+          "p95": 9430.7
+        },
+        {
+          "t": 31,
+          "count": 10,
+          "errors": 9,
+          "avg": 5541.7,
+          "p50": 5541.7,
+          "p95": 5541.7
+        },
+        {
+          "t": 32,
+          "count": 5,
+          "errors": 3,
+          "avg": 5805.5,
+          "p50": 5493,
+          "p95": 6118.1
+        },
+        {
+          "t": 33,
+          "count": 11,
+          "errors": 7,
+          "avg": 6294.8,
+          "p50": 6199.2,
+          "p95": 6675.2
+        },
+        {
+          "t": 34,
+          "count": 5,
+          "errors": 1,
+          "avg": 6667.7,
+          "p50": 6740.9,
+          "p95": 6749.1
+        },
+        {
+          "t": 35,
+          "count": 10,
+          "errors": 4,
+          "avg": 6590.3,
+          "p50": 6600.5,
+          "p95": 7075.1
+        },
+        {
+          "t": 36,
+          "count": 5,
+          "errors": 4,
+          "avg": 7133.1,
+          "p50": 7133.1,
+          "p95": 7133.1
+        },
+        {
+          "t": 37,
+          "count": 3,
+          "errors": 3,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 38,
+          "count": 8,
+          "errors": 5,
+          "avg": 14837.7,
+          "p50": 14837.1,
+          "p95": 14838.9
+        },
+        {
+          "t": 39,
+          "count": 2,
+          "errors": 2,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 40,
+          "count": 11,
+          "errors": 0,
+          "avg": 13217.6,
+          "p50": 12816.9,
+          "p95": 14879.1
+        },
+        {
+          "t": 41,
+          "count": 6,
+          "errors": 0,
+          "avg": 12481.6,
+          "p50": 12174,
+          "p95": 12981.4
+        },
+        {
+          "t": 42,
+          "count": 1,
+          "errors": 0,
+          "avg": 13525.7,
+          "p50": 13525.7,
+          "p95": 13525.7
+        }
+      ]
+    }
+  ]
+}

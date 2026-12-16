@@ -1,5 +1,9 @@
 import { Request, Response } from 'express'
 import { NotFoundError, getAllVenues, getVenueBySlug, getVenueCategories, getVenueLayout } from './venues.service'
+import { sendCachedJson } from '../../utils/publicCache'
+
+// Venues change rarely and only through the admin console, which clears the cache on every write
+const VENUES_TTL_MS = 60_000
 
 const handleError = (res: Response, error: unknown) => {
   if (error instanceof NotFoundError) {
@@ -17,7 +21,7 @@ const handleError = (res: Response, error: unknown) => {
 export const getVenues = async (req: Request, res: Response) => {
   try {
     const city = typeof req.query['city'] === 'string' ? req.query['city'] : undefined
-    res.status(200).json(await getAllVenues(city))
+    await sendCachedJson(req, res, `venues:${city?.toLowerCase() ?? ''}`, VENUES_TTL_MS, () => getAllVenues(city))
   } catch (error) {
     handleError(res, error)
   }

@@ -49,6 +49,10 @@ const envSchema = z.object({
   // Voice chat (Gemini Live). Google retires Live models often: on 17 Nov 2026 the older ones were
   // switched off and gemini-3.8-live replaced them. Change it here when Google names a successor.
   GEMINI_LIVE_MODEL: z.string().min(1).default('gemini-3.8-live'),
+  // Performance lab (Performance/): skips the general rate limiter so 100+ virtual users measure the
+  // database, not 429s. Ignored in production (see rateLimit.middleware.ts).
+  // Only the exact word "true" turns it on; unset or empty lines count as off.
+  PERF_TEST: z.string().optional().transform((value) => value?.trim() === 'true'),
 }).refine(
   (e) => e.PAYMENT_PROVIDER !== 'stripe' || (e.STRIPE_SECRET_KEY && e.STRIPE_WEBHOOK_SECRET),
   { message: 'PAYMENT_PROVIDER=stripe needs STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET', path: ['PAYMENT_PROVIDER'] },

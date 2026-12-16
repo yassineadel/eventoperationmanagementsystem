@@ -1,0 +1,13 @@
+/* Hafletna's own display fonts, read from the Frontend app (OFL licensed, see Frontend/public/fonts) */
+@font-face {
+  font-family: 'Hafletna Condensed';
+  font-weight: 400;
+  font-display: swap;
+  src: url('../../../Frontend/public/fonts/homepage-0.ttf') format('truetype');
+}
+@font-face {
+  font-family: 'Hafletna Editorial';
+  font-weight: 400;
+  font-display: swap;
+  src: url('../../../Frontend/public/fonts/homepage-5.ttf') format('truetype');
+}

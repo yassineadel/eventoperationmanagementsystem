@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "performance-lab",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["Performance/scripts/dev.mjs"],
+      "port": 5190
+    }
+  ]
+}

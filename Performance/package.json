@@ -1,0 +1,27 @@
+{
+  "name": "hafletna-performance-lab",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Load and latency testing for Hafletna: a Node runner and a React dashboard",
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "runner": "node runner/server.mjs",
+    "dashboard": "vite",
+    "build": "tsc -b && vite build",
+    "test": "node --test tests/engine.test.mjs tests/grading.test.mjs"
+  },
+  "dependencies": {
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "undici": "^7.30.5"
+  },
+  "devDependencies": {
+    "@types/node": "^24.13.3",
+    "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^6.0.4",
+    "typescript": "~6.0.2",
+    "vite": "^8.2.0"
+  }
+}

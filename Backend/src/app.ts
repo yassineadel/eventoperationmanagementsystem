@@ -18,6 +18,7 @@ import './config/google'
 import gateRoutes from './modules/gate/gate.routes'
 import assistantRoutes from './modules/intelligence/chat/chat.routes'
 import uploadRoutes from './modules/uploads/uploads.routes'
+import { clearPublicCache } from './utils/publicCache'
 
 const app = express()
 
@@ -49,6 +50,18 @@ app.use(passport.initialize())
 
 app.get('/health', (req, res) => {
   res.json({ status: 'ok', environment: env.NODE_ENV })
+})
+
+// Public pages are cached in memory (utils/publicCache.ts). Any successful write that can change
+// an event, ticket type or venue clears that cache, so admin edits show on the site at once.
+// One rule here covers every current and future write route under these paths.
+app.use(['/api/admin', '/api/events', '/api/venues', '/api/ticket-categories'], (req, res, next) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD' && req.method !== 'OPTIONS') {
+    res.on('finish', () => {
+      if (res.statusCode < 400) clearPublicCache()
+    })
+  }
+  next()
 })
 
 app.use('/api/auth', authRoutes)

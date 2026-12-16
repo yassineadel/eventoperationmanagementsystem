@@ -1,0 +1,1354 @@
+{
+  "id": "2026-12-09T00-09-12-218Z",
+  "label": "After cache",
+  "startedAt": "2026-12-09T00:09:12.218Z",
+  "finishedAt": "2026-12-09T00:10:58.964Z",
+  "status": "completed",
+  "plan": {
+    "suites": [
+      "api"
+    ],
+    "levels": [
+      "normal",
+      "low",
+      "heavy",
+      "spike"
+    ]
+  },
+  "environment": {
+    "database": {
+      "host": "***.pooler.supabase.com",
+      "port": "5432",
+      "local": false,
+      "connectionLimit": "15",
+      "pgbouncer": false,
+      "mode": "session"
+    },
+    "nodeEnv": "development",
+    "perfTestFlag": false,
+    "node": "v24.22.2",
+    "platform": "Windows_NT 10.0.26300",
+    "cpus": 20
+  },
+  "levels": {
+    "normal": {
+      "id": "normal",
+      "label": "Normal",
+      "users": 1,
+      "requestsPerScenario": 50,
+      "warmupMs": 0,
+      "description": "One visitor at a time, quiet hours"
+    },
+    "low": {
+      "id": "low",
+      "label": "Low",
+      "users": 5,
+      "durationMs": 30000,
+      "warmupMs": 5000,
+      "description": "5 visitors browsing at once"
+    },
+    "heavy": {
+      "id": "heavy",
+      "label": "Heavy",
+      "users": 500,
+      "durationMs": 30000,
+      "warmupMs": 5000,
+      "description": "500 visitors at once, a big on-sale"
+    },
+    "spike": {
+      "id": "spike",
+      "label": "Spike",
+      "users": 1000,
+      "durationMs": 30000,
+      "warmupMs": 5000,
+      "description": "1,000 visitors in the same second"
+    }
+  },
+  "warnings": [],
+  "results": [
+    {
+      "suite": "api",
+      "level": "normal",
+      "users": 1,
+      "wallMs": 158,
+      "aborted": false,
+      "runner": {
+        "cpu": 79,
+        "lagP99": 10.4,
+        "saturated": false
+      },
+      "totals": {
+        "count": 250,
+        "ok": 250,
+        "errors": 0,
+        "errorRate": 0,
+        "rps": 1582.2,
+        "min": 0.4,
+        "avg": 0.6,
+        "p50": 0.6,
+        "p90": 0.8,
+        "p95": 0.9,
+        "p99": 1.2,
+        "max": 1.4,
+        "apdex": 1,
+        "successRate": 100,
+        "visitors": 15822
+      },
+      "scenarios": [
+        {
+          "id": "api.health",
+          "label": "GET /health (no database)",
+          "count": 50,
+          "ok": 50,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 316.4,
+          "min": 0.5,
+          "avg": 0.7,
+          "p50": 0.6,
+          "p90": 0.8,
+          "p95": 1.1,
+          "p99": 1.4,
+          "max": 1.4,
+          "apdex": 1,
+          "successRate": 100,
+          "visitors": 3164,
+          "errorReasons": {}
+        },
+        {
+          "id": "api.events",
+          "label": "GET /api/events (4 variants: pages, sort, category)",
+          "count": 50,
+          "ok": 50,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 316.4,
+          "min": 0.5,
+          "avg": 0.6,
+          "p50": 0.6,
+          "p90": 0.9,
+          "p95": 1,
+          "p99": 1.2,
+          "max": 1.2,
+          "apdex": 1,
+          "successRate": 100,
+          "visitors": 3164,
+          "errorReasons": {}
+        },
+        {
+          "id": "api.events.popular",
+          "label": "GET /api/events?sort=popular",
+          "count": 50,
+          "ok": 50,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 316.4,
+          "min": 0.4,
+          "avg": 0.6,
+          "p50": 0.5,
+          "p90": 0.8,
+          "p95": 0.9,
+          "p99": 1,
+          "max": 1,
+          "apdex": 1,
+          "successRate": 100,
+          "visitors": 3164,
+          "errorReasons": {}
+        },
+        {
+          "id": "api.eventById",
+          "label": "GET /api/events/:id (3 events)",
+          "count": 50,
+          "ok": 50,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 316.4,
+          "min": 0.5,
+          "avg": 0.6,
+          "p50": 0.6,
+          "p90": 0.8,
+          "p95": 0.9,
+          "p99": 1.1,
+          "max": 1.1,
+          "apdex": 1,
+          "successRate": 100,
+          "visitors": 3164,
+          "errorReasons": {}
+        },
+        {
+          "id": "api.venues",
+          "label": "GET /api/venues",
+          "count": 50,
+          "ok": 50,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 316.4,
+          "min": 0.5,
+          "avg": 0.6,
+          "p50": 0.5,
+          "p90": 0.8,
+          "p95": 0.9,
+          "p99": 1,
+          "max": 1,
+          "apdex": 1,
+          "successRate": 100,
+          "visitors": 3164,
+          "errorReasons": {}
+        }
+      ],
+      "timeline": [
+        {
+          "t": 0,
+          "count": 250,
+          "errors": 0,
+          "avg": 0.6,
+          "p50": 0.6,
+          "p95": 0.9
+        }
+      ]
+    },
+    {
+      "suite": "api",
+      "level": "low",
+      "users": 5,
+      "wallMs": 30001,
+      "aborted": false,
+      "runner": {
+        "cpu": 80,
+        "lagP99": 11.3,
+        "saturated": false
+      },
+      "totals": {
+        "count": 202497,
+        "ok": 202497,
+        "errors": 0,
+        "errorRate": 0,
+        "rps": 6749.7,
+        "min": 0.1,
+        "avg": 0.7,
+        "p50": 0.6,
+        "p90": 1.4,
+        "p95": 1.5,
+        "p99": 2.2,
+        "max": 17.2,
+        "apdex": 1,
+        "successRate": 100,
+        "visitors": 67497
+      },
+      "scenarios": [
+        {
+          "id": "api.health",
+          "label": "GET /health (no database)",
+          "count": 40500,
+          "ok": 40500,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 1350,
+          "min": 0.1,
+          "avg": 0.7,
+          "p50": 0.6,
+          "p90": 1.4,
+          "p95": 1.5,
+          "p99": 2.2,
+          "max": 17,
+          "apdex": 1,
+          "successRate": 100,
+          "visitors": 13500,
+          "errorReasons": {}
+        },
+        {
+          "id": "api.events",
+          "label": "GET /api/events (4 variants: pages, sort, category)",
+          "count": 40499,
+          "ok": 40499,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 1349.9,
+          "min": 0.1,
+          "avg": 0.7,
+          "p50": 0.6,
+          "p90": 1.4,
+          "p95": 1.5,
+          "p99": 2.2,
+          "max": 7.8,
+          "apdex": 1,
+          "successRate": 100,
+          "visitors": 13499,
+          "errorReasons": {}
+        },
+        {
+          "id": "api.events.popular",
+          "label": "GET /api/events?sort=popular",
+          "count": 40499,
+          "ok": 40499,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 1349.9,
+          "min": 0.1,
+          "avg": 0.7,
+          "p50": 0.6,
+          "p90": 1.4,
+          "p95": 1.5,
+          "p99": 2.2,
+          "max": 17.1,
+          "apdex": 1,
+          "successRate": 100,
+          "visitors": 13499,
+          "errorReasons": {}
+        },
+        {
+          "id": "api.eventById",
+          "label": "GET /api/events/:id (3 events)",
+          "count": 40499,
+          "ok": 40499,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 1349.9,
+          "min": 0.1,
+          "avg": 0.7,
+          "p50": 0.6,
+          "p90": 1.4,
+          "p95": 1.5,
+          "p99": 2.2,
+          "max": 17.1,
+          "apdex": 1,
+          "successRate": 100,
+          "visitors": 13499,
+          "errorReasons": {}
+        },
+        {
+          "id": "api.venues",
+          "label": "GET /api/venues",
+          "count": 40500,
+          "ok": 40500,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 1350,
+          "min": 0.1,
+          "avg": 0.7,
+          "p50": 0.6,
+          "p90": 1.4,
+          "p95": 1.5,
+          "p99": 2.2,
+          "max": 17.2,
+          "apdex": 1,
+          "successRate": 100,
+          "visitors": 13500,
+          "errorReasons": {}
+        }
+      ],
+      "timeline": [
+        {
+          "t": 0,
+          "count": 7255,
+          "errors": 0,
+          "avg": 0.7,
+          "p50": 0.6,
+          "p95": 1.4
+        },
+        {
+          "t": 1,
+          "count": 7232,
+          "errors": 0,
+          "avg": 0.7,
+          "p50": 0.5,
+          "p95": 1.5
+        },
+        {
+          "t": 2,
+          "count": 5447,
+          "errors": 0,
+          "avg": 0.9,
+          "p50": 0.7,
+          "p95": 1.9
+        },
+        {
+          "t": 3,
+          "count": 7470,
+          "errors": 0,
+          "avg": 0.7,
+          "p50": 0.6,
+          "p95": 1.3
+        },
+        {
+          "t": 4,
+          "count": 7667,
+          "errors": 0,
+          "avg": 0.7,
+          "p50": 0.6,
+          "p95": 1.2
+        },
+        {
+          "t": 5,
+          "count": 7234,
+          "errors": 0,
+          "avg": 0.7,
+          "p50": 0.6,
+          "p95": 1.2
+        },
+        {
+          "t": 6,
+          "count": 7203,
+          "errors": 0,
+          "avg": 0.7,
+          "p50": 0.6,
+          "p95": 1.2
+        },
+        {
+          "t": 7,
+          "count": 6210,
+          "errors": 0,
+          "avg": 0.8,
+          "p50": 0.6,
+          "p95": 1.7
+        },
+        {
+          "t": 8,
+          "count": 6160,
+          "errors": 0,
+          "avg": 0.8,
+          "p50": 0.6,
+          "p95": 1.7
+        },
+        {
+          "t": 9,
+          "count": 5593,
+          "errors": 0,
+          "avg": 0.9,
+          "p50": 0.7,
+          "p95": 1.9
+        },
+        {
+          "t": 10,
+          "count": 6284,
+          "errors": 0,
+          "avg": 0.8,
+          "p50": 0.6,
+          "p95": 1.7
+        },
+        {
+          "t": 11,
+          "count": 5414,
+          "errors": 0,
+          "avg": 0.9,
+          "p50": 0.6,
+          "p95": 2
+        },
+        {
+          "t": 12,
+          "count": 5516,
+          "errors": 0,
+          "avg": 0.9,
+          "p50": 0.7,
+          "p95": 1.9
+        },
+        {
+          "t": 13,
+          "count": 5796,
+          "errors": 0,
+          "avg": 0.9,
+          "p50": 0.6,
+          "p95": 1.9
+        },
+        {
+          "t": 14,
+          "count": 6668,
+          "errors": 0,
+          "avg": 0.7,
+          "p50": 0.6,
+          "p95": 1.5
+        },
+        {
+          "t": 15,
+          "count": 6695,
+          "errors": 0,
+          "avg": 0.7,
+          "p50": 0.6,
+          "p95": 1.5
+        },
+        {
+          "t": 16,
+          "count": 6731,
+          "errors": 0,
+          "avg": 0.7,
+          "p50": 0.5,
+          "p95": 1.6
+        },
+        {
+          "t": 17,
+          "count": 6349,
+          "errors": 0,
+          "avg": 0.8,
+          "p50": 0.6,
+          "p95": 1.6
+        },
+        {
+          "t": 18,
+          "count": 7179,
+          "errors": 0,
+          "avg": 0.7,
+          "p50": 0.6,
+          "p95": 1.4
+        },
+        {
+          "t": 19,
+          "count": 7677,
+          "errors": 0,
+          "avg": 0.6,
+          "p50": 0.6,
+          "p95": 1.2
+        },
+        {
+          "t": 20,
+          "count": 7920,
+          "errors": 0,
+          "avg": 0.6,
+          "p50": 0.5,
+          "p95": 1.2
+        },
+        {
+          "t": 21,
+          "count": 6782,
+          "errors": 0,
+          "avg": 0.7,
+          "p50": 0.6,
+          "p95": 1.5
+        },
+        {
+          "t": 22,
+          "count": 7419,
+          "errors": 0,
+          "avg": 0.7,
+          "p50": 0.5,
+          "p95": 1.4
+        },
+        {
+          "t": 23,
+          "count": 6959,
+          "errors": 0,
+          "avg": 0.7,
+          "p50": 0.6,
+          "p95": 1.5
+        },
+        {
+          "t": 24,
+          "count": 6888,
+          "errors": 0,
+          "avg": 0.7,
+          "p50": 0.5,
+          "p95": 1.5
+        },
+        {
+          "t": 25,
+          "count": 7259,
+          "errors": 0,
+          "avg": 0.7,
+          "p50": 0.5,
+          "p95": 1.4
+        },
+        {
+          "t": 26,
+          "count": 6938,
+          "errors": 0,
+          "avg": 0.7,
+          "p50": 0.5,
+          "p95": 1.5
+        },
+        {
+          "t": 27,
+          "count": 6403,
+          "errors": 0,
+          "avg": 0.8,
+          "p50": 0.6,
+          "p95": 1.5
+        },
+        {
+          "t": 28,
+          "count": 7193,
+          "errors": 0,
+          "avg": 0.7,
+          "p50": 0.5,
+          "p95": 1.4
+        },
+        {
+          "t": 29,
+          "count": 6951,
+          "errors": 0,
+          "avg": 0.7,
+          "p50": 0.6,
+          "p95": 1.4
+        },
+        {
+          "t": 30,
+          "count": 5,
+          "errors": 0,
+          "avg": 0.6,
+          "p50": 0.6,
+          "p95": 0.7
+        }
+      ]
+    },
+    {
+      "suite": "api",
+      "level": "heavy",
+      "users": 500,
+      "wallMs": 30080,
+      "aborted": false,
+      "runner": {
+        "cpu": 92,
+        "lagP99": 19.3,
+        "saturated": true
+      },
+      "totals": {
+        "count": 242089,
+        "ok": 242089,
+        "errors": 0,
+        "errorRate": 0,
+        "rps": 8048.2,
+        "min": 13.7,
+        "avg": 62.1,
+        "p50": 59,
+        "p90": 79.4,
+        "p95": 88.3,
+        "p99": 103.4,
+        "max": 132.5,
+        "apdex": 1,
+        "successRate": 100,
+        "visitors": 80482
+      },
+      "scenarios": [
+        {
+          "id": "api.health",
+          "label": "GET /health (no database)",
+          "count": 48420,
+          "ok": 48420,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 1609.7,
+          "min": 13.7,
+          "avg": 62.1,
+          "p50": 59,
+          "p90": 79.4,
+          "p95": 88.4,
+          "p99": 103.4,
+          "max": 132.3,
+          "apdex": 1,
+          "successRate": 100,
+          "visitors": 16097,
+          "errorReasons": {}
+        },
+        {
+          "id": "api.events",
+          "label": "GET /api/events (4 variants: pages, sort, category)",
+          "count": 48416,
+          "ok": 48416,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 1609.6,
+          "min": 13.8,
+          "avg": 62.1,
+          "p50": 59,
+          "p90": 79.4,
+          "p95": 88.3,
+          "p99": 103.3,
+          "max": 131.5,
+          "apdex": 1,
+          "successRate": 100,
+          "visitors": 16096,
+          "errorReasons": {}
+        },
+        {
+          "id": "api.events.popular",
+          "label": "GET /api/events?sort=popular",
+          "count": 48417,
+          "ok": 48417,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 1609.6,
+          "min": 14,
+          "avg": 62.1,
+          "p50": 59,
+          "p90": 79.4,
+          "p95": 88.3,
+          "p99": 103.3,
+          "max": 131.2,
+          "apdex": 1,
+          "successRate": 100,
+          "visitors": 16096,
+          "errorReasons": {}
+        },
+        {
+          "id": "api.eventById",
+          "label": "GET /api/events/:id (3 events)",
+          "count": 48416,
+          "ok": 48416,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 1609.6,
+          "min": 14.1,
+          "avg": 62,
+          "p50": 59,
+          "p90": 79.2,
+          "p95": 88.3,
+          "p99": 103.5,
+          "max": 132.5,
+          "apdex": 1,
+          "successRate": 100,
+          "visitors": 16096,
+          "errorReasons": {}
+        },
+        {
+          "id": "api.venues",
+          "label": "GET /api/venues",
+          "count": 48420,
+          "ok": 48420,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 1609.7,
+          "min": 14.2,
+          "avg": 62.1,
+          "p50": 59,
+          "p90": 79.4,
+          "p95": 88.3,
+          "p99": 103.4,
+          "max": 132.3,
+          "apdex": 1,
+          "successRate": 100,
+          "visitors": 16097,
+          "errorReasons": {}
+        }
+      ],
+      "timeline": [
+        {
+          "t": 0,
+          "count": 8181,
+          "errors": 0,
+          "avg": 59,
+          "p50": 60,
+          "p95": 68.5
+        },
+        {
+          "t": 1,
+          "count": 7801,
+          "errors": 0,
+          "avg": 64.3,
+          "p50": 59.5,
+          "p95": 106.5
+        },
+        {
+          "t": 2,
+          "count": 7903,
+          "errors": 0,
+          "avg": 62.8,
+          "p50": 58.2,
+          "p95": 98.3
+        },
+        {
+          "t": 3,
+          "count": 7388,
+          "errors": 0,
+          "avg": 68.4,
+          "p50": 65.3,
+          "p95": 90.7
+        },
+        {
+          "t": 4,
+          "count": 8000,
+          "errors": 0,
+          "avg": 62.6,
+          "p50": 57.1,
+          "p95": 94.8
+        },
+        {
+          "t": 5,
+          "count": 8554,
+          "errors": 0,
+          "avg": 57.9,
+          "p50": 56.6,
+          "p95": 71.1
+        },
+        {
+          "t": 6,
+          "count": 7542,
+          "errors": 0,
+          "avg": 66.4,
+          "p50": 65.1,
+          "p95": 93.7
+        },
+        {
+          "t": 7,
+          "count": 7462,
+          "errors": 0,
+          "avg": 66.4,
+          "p50": 65.2,
+          "p95": 95.9
+        },
+        {
+          "t": 8,
+          "count": 8328,
+          "errors": 0,
+          "avg": 59.8,
+          "p50": 56.2,
+          "p95": 91.6
+        },
+        {
+          "t": 9,
+          "count": 7940,
+          "errors": 0,
+          "avg": 63.2,
+          "p50": 59.8,
+          "p95": 85.8
+        },
+        {
+          "t": 10,
+          "count": 7203,
+          "errors": 0,
+          "avg": 70.3,
+          "p50": 69.3,
+          "p95": 93.7
+        },
+        {
+          "t": 11,
+          "count": 8603,
+          "errors": 0,
+          "avg": 58,
+          "p50": 58.2,
+          "p95": 68.8
+        },
+        {
+          "t": 12,
+          "count": 8352,
+          "errors": 0,
+          "avg": 59.9,
+          "p50": 57.7,
+          "p95": 84.2
+        },
+        {
+          "t": 13,
+          "count": 8912,
+          "errors": 0,
+          "avg": 56.3,
+          "p50": 57.1,
+          "p95": 65.8
+        },
+        {
+          "t": 14,
+          "count": 8808,
+          "errors": 0,
+          "avg": 56.8,
+          "p50": 56.6,
+          "p95": 63.4
+        },
+        {
+          "t": 15,
+          "count": 8766,
+          "errors": 0,
+          "avg": 57,
+          "p50": 56.7,
+          "p95": 68.5
+        },
+        {
+          "t": 16,
+          "count": 8389,
+          "errors": 0,
+          "avg": 59.4,
+          "p50": 59.8,
+          "p95": 70.7
+        },
+        {
+          "t": 17,
+          "count": 9201,
+          "errors": 0,
+          "avg": 54.5,
+          "p50": 53.7,
+          "p95": 64.2
+        },
+        {
+          "t": 18,
+          "count": 8702,
+          "errors": 0,
+          "avg": 57.4,
+          "p50": 55.8,
+          "p95": 81.2
+        },
+        {
+          "t": 19,
+          "count": 8667,
+          "errors": 0,
+          "avg": 57.5,
+          "p50": 57.9,
+          "p95": 63.8
+        },
+        {
+          "t": 20,
+          "count": 9108,
+          "errors": 0,
+          "avg": 54.9,
+          "p50": 55.6,
+          "p95": 60.1
+        },
+        {
+          "t": 21,
+          "count": 8727,
+          "errors": 0,
+          "avg": 57.4,
+          "p50": 58.1,
+          "p95": 64.4
+        },
+        {
+          "t": 22,
+          "count": 8491,
+          "errors": 0,
+          "avg": 58,
+          "p50": 54.9,
+          "p95": 86.7
+        },
+        {
+          "t": 23,
+          "count": 7709,
+          "errors": 0,
+          "avg": 64.7,
+          "p50": 65.2,
+          "p95": 77.5
+        },
+        {
+          "t": 24,
+          "count": 7152,
+          "errors": 0,
+          "avg": 69.7,
+          "p50": 69.2,
+          "p95": 94.4
+        },
+        {
+          "t": 25,
+          "count": 7830,
+          "errors": 0,
+          "avg": 63,
+          "p50": 60.6,
+          "p95": 89.2
+        },
+        {
+          "t": 26,
+          "count": 6697,
+          "errors": 0,
+          "avg": 75.7,
+          "p50": 69.2,
+          "p95": 116.7
+        },
+        {
+          "t": 27,
+          "count": 6635,
+          "errors": 0,
+          "avg": 74.8,
+          "p50": 72,
+          "p95": 103.9
+        },
+        {
+          "t": 28,
+          "count": 7269,
+          "errors": 0,
+          "avg": 69.4,
+          "p50": 68.3,
+          "p95": 86.2
+        },
+        {
+          "t": 29,
+          "count": 7269,
+          "errors": 0,
+          "avg": 68.6,
+          "p50": 68,
+          "p95": 85.3
+        },
+        {
+          "t": 30,
+          "count": 500,
+          "errors": 0,
+          "avg": 94.1,
+          "p50": 97.1,
+          "p95": 101
+        }
+      ]
+    },
+    {
+      "suite": "api",
+      "level": "spike",
+      "users": 1000,
+      "wallMs": 30203,
+      "aborted": false,
+      "runner": {
+        "cpu": 106,
+        "lagP99": 20.8,
+        "saturated": true
+      },
+      "totals": {
+        "count": 247143,
+        "ok": 247143,
+        "errors": 0,
+        "errorRate": 0,
+        "rps": 8182.7,
+        "min": 29.6,
+        "avg": 121.8,
+        "p50": 118.3,
+        "p90": 144.3,
+        "p95": 154.5,
+        "p99": 182.2,
+        "max": 239.6,
+        "apdex": 1,
+        "successRate": 100,
+        "visitors": 81827
+      },
+      "scenarios": [
+        {
+          "id": "api.health",
+          "label": "GET /health (no database)",
+          "count": 49429,
+          "ok": 49429,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 1636.6,
+          "min": 29.6,
+          "avg": 121.8,
+          "p50": 118.3,
+          "p90": 144.4,
+          "p95": 154.5,
+          "p99": 182.1,
+          "max": 235.4,
+          "apdex": 1,
+          "successRate": 100,
+          "visitors": 16366,
+          "errorReasons": {}
+        },
+        {
+          "id": "api.events",
+          "label": "GET /api/events (4 variants: pages, sort, category)",
+          "count": 49426,
+          "ok": 49426,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 1636.5,
+          "min": 29.7,
+          "avg": 121.8,
+          "p50": 118.3,
+          "p90": 144.4,
+          "p95": 154.5,
+          "p99": 182.1,
+          "max": 235,
+          "apdex": 1,
+          "successRate": 100,
+          "visitors": 16365,
+          "errorReasons": {}
+        },
+        {
+          "id": "api.events.popular",
+          "label": "GET /api/events?sort=popular",
+          "count": 49431,
+          "ok": 49431,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 1636.6,
+          "min": 29.8,
+          "avg": 121.8,
+          "p50": 118.3,
+          "p90": 144.3,
+          "p95": 154.5,
+          "p99": 182.2,
+          "max": 239.6,
+          "apdex": 1,
+          "successRate": 100,
+          "visitors": 16366,
+          "errorReasons": {}
+        },
+        {
+          "id": "api.eventById",
+          "label": "GET /api/events/:id (3 events)",
+          "count": 49428,
+          "ok": 49428,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 1636.5,
+          "min": 29.9,
+          "avg": 121.8,
+          "p50": 118.4,
+          "p90": 144.3,
+          "p95": 154.5,
+          "p99": 182.2,
+          "max": 239.6,
+          "apdex": 1,
+          "successRate": 100,
+          "visitors": 16365,
+          "errorReasons": {}
+        },
+        {
+          "id": "api.venues",
+          "label": "GET /api/venues",
+          "count": 49429,
+          "ok": 49429,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 1636.6,
+          "min": 30,
+          "avg": 121.8,
+          "p50": 118.3,
+          "p90": 144.3,
+          "p95": 154.5,
+          "p99": 182.2,
+          "max": 235.2,
+          "apdex": 1,
+          "successRate": 100,
+          "visitors": 16366,
+          "errorReasons": {}
+        }
+      ],
+      "timeline": [
+        {
+          "t": 0,
+          "count": 8403,
+          "errors": 0,
+          "avg": 111.9,
+          "p50": 112.9,
+          "p95": 133.6
+        },
+        {
+          "t": 1,
+          "count": 8535,
+          "errors": 0,
+          "avg": 116.8,
+          "p50": 117,
+          "p95": 133.5
+        },
+        {
+          "t": 2,
+          "count": 8669,
+          "errors": 0,
+          "avg": 115.1,
+          "p50": 113.5,
+          "p95": 130.8
+        },
+        {
+          "t": 3,
+          "count": 8479,
+          "errors": 0,
+          "avg": 117.5,
+          "p50": 117,
+          "p95": 133.8
+        },
+        {
+          "t": 4,
+          "count": 8647,
+          "errors": 0,
+          "avg": 116,
+          "p50": 115.3,
+          "p95": 134.2
+        },
+        {
+          "t": 5,
+          "count": 9046,
+          "errors": 0,
+          "avg": 111,
+          "p50": 109,
+          "p95": 132.6
+        },
+        {
+          "t": 6,
+          "count": 8108,
+          "errors": 0,
+          "avg": 123.3,
+          "p50": 120.3,
+          "p95": 148.2
+        },
+        {
+          "t": 7,
+          "count": 8578,
+          "errors": 0,
+          "avg": 115.9,
+          "p50": 113.6,
+          "p95": 130.1
+        },
+        {
+          "t": 8,
+          "count": 7664,
+          "errors": 0,
+          "avg": 131.1,
+          "p50": 118.6,
+          "p95": 183.9
+        },
+        {
+          "t": 9,
+          "count": 8122,
+          "errors": 0,
+          "avg": 121.8,
+          "p50": 117.8,
+          "p95": 164.2
+        },
+        {
+          "t": 10,
+          "count": 8482,
+          "errors": 0,
+          "avg": 118.5,
+          "p50": 117.3,
+          "p95": 136.3
+        },
+        {
+          "t": 11,
+          "count": 8723,
+          "errors": 0,
+          "avg": 113.6,
+          "p50": 113.5,
+          "p95": 126.3
+        },
+        {
+          "t": 12,
+          "count": 8241,
+          "errors": 0,
+          "avg": 120.8,
+          "p50": 115.7,
+          "p95": 144.9
+        },
+        {
+          "t": 13,
+          "count": 9115,
+          "errors": 0,
+          "avg": 111.5,
+          "p50": 104.5,
+          "p95": 167.9
+        },
+        {
+          "t": 14,
+          "count": 8238,
+          "errors": 0,
+          "avg": 117,
+          "p50": 113.8,
+          "p95": 154.2
+        },
+        {
+          "t": 15,
+          "count": 8564,
+          "errors": 0,
+          "avg": 120,
+          "p50": 115.2,
+          "p95": 154.9
+        },
+        {
+          "t": 16,
+          "count": 8373,
+          "errors": 0,
+          "avg": 120.8,
+          "p50": 120,
+          "p95": 139.8
+        },
+        {
+          "t": 17,
+          "count": 8865,
+          "errors": 0,
+          "avg": 113,
+          "p50": 114.1,
+          "p95": 131.7
+        },
+        {
+          "t": 18,
+          "count": 9244,
+          "errors": 0,
+          "avg": 107.5,
+          "p50": 104.6,
+          "p95": 131
+        },
+        {
+          "t": 19,
+          "count": 9113,
+          "errors": 0,
+          "avg": 110.1,
+          "p50": 109.7,
+          "p95": 122.8
+        },
+        {
+          "t": 20,
+          "count": 7405,
+          "errors": 0,
+          "avg": 134.9,
+          "p50": 129.3,
+          "p95": 179.4
+        },
+        {
+          "t": 21,
+          "count": 7426,
+          "errors": 0,
+          "avg": 133.9,
+          "p50": 130.2,
+          "p95": 154.8
+        },
+        {
+          "t": 22,
+          "count": 7784,
+          "errors": 0,
+          "avg": 128.4,
+          "p50": 126.2,
+          "p95": 151.7
+        },
+        {
+          "t": 23,
+          "count": 6900,
+          "errors": 0,
+          "avg": 143.9,
+          "p50": 138.4,
+          "p95": 191.5
+        },
+        {
+          "t": 24,
+          "count": 7548,
+          "errors": 0,
+          "avg": 133.7,
+          "p50": 131.3,
+          "p95": 154.3
+        },
+        {
+          "t": 25,
+          "count": 7096,
+          "errors": 0,
+          "avg": 141,
+          "p50": 134.7,
+          "p95": 179.9
+        },
+        {
+          "t": 26,
+          "count": 8115,
+          "errors": 0,
+          "avg": 124.2,
+          "p50": 125.3,
+          "p95": 137.7
+        },
+        {
+          "t": 27,
+          "count": 7920,
+          "errors": 0,
+          "avg": 126.1,
+          "p50": 123.6,
+          "p95": 148.7
+        },
+        {
+          "t": 28,
+          "count": 6978,
+          "errors": 0,
+          "avg": 141.8,
+          "p50": 137.5,
+          "p95": 193.3
+        },
+        {
+          "t": 29,
+          "count": 7762,
+          "errors": 0,
+          "avg": 129,
+          "p50": 125.1,
+          "p95": 153.9
+        },
+        {
+          "t": 30,
+          "count": 1000,
+          "errors": 0,
+          "avg": 171.8,
+          "p50": 177,
+          "p95": 201
+        }
+      ]
+    }
+  ]
+}

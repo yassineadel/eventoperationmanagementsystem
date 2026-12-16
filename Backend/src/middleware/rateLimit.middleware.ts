@@ -63,6 +63,8 @@ export const assistantLimiter = rateLimit({
 export const generalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: env.NODE_ENV === 'production' ? 300 : 3000,
+  // Load tests from Performance/ come from one IP; never skipped in production
+  skip: () => env.NODE_ENV !== 'production' && env.PERF_TEST,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
   message: { message: 'Too many requests. Please slow down.' },

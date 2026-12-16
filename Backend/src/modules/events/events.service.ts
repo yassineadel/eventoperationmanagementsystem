@@ -139,7 +139,10 @@ export const listEvents = async ({ q, categories, city, from, to, price, sort = 
   // itself is left out, so ticking "Concerts" still shows how many arts or sports events exist.
   const grouped = await prisma.event.groupBy({ by: ['category'], where: base, _count: { _all: true } })
   const categoryCounts: Record<string, number> = Object.fromEntries(grouped.map((g) => [g.category, g._count._all]))
-  const total = await prisma.event.count({ where })
+  // The total is those counts added up (every category, or only the chosen ones), so it needs no
+  // separate count query: one round trip to Supabase (~75 ms) less on every listing.
+  const counted = categories?.length ? [...new Set(categories)] : Object.keys(categoryCounts)
+  const total = counted.reduce((n, c) => n + (categoryCounts[c] ?? 0), 0)
   const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE))
   const current = Math.min(Math.max(1, page), pageCount)
   const skip = (current - 1) * PAGE_SIZE

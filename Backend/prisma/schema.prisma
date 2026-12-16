@@ -1,10 +1,15 @@
 generator client {
   provider = "prisma-client-js"
+  // Loads relations (an event's venue and ticket categories) in the same SQL statement with a
+  // JOIN instead of one query each. Every query is a ~75 ms round trip to Supabase, so this
+  // turns the event page from 3 trips into 1. No schema or migration change.
+  previewFeatures = ["relationJoins"]
 }
 
 // Two connection strings (see Backend/.env.example):
-// - url (DATABASE_URL): used by the running app. On Supabase this is the Transaction pooler
-//   (port 6543, pgbouncer=true), which shares a few real database connections between many clients.
+// - url (DATABASE_URL): used by the running app. On Supabase this is the Session pooler (port 5432)
+//   with connection_limit = the Supabase pool size (15), measured fastest in Performance/HOW-IT-WORKS.md.
+//   The Transaction pooler (6543, pgbouncer=true) also works and suits many instances, but is slower.
 // - directUrl (DIRECT_URL): used only by the Prisma CLI (migrate, db pull, studio). Migrations need a
 //   connection that is not shared, so on Supabase this is the Session pooler or direct connection (port 5432).
 // For a plain or local database both can be the same URL.

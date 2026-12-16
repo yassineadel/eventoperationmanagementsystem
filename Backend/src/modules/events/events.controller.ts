@@ -10,8 +10,15 @@ import {
   createEvent,
   updateEvent,
   deleteEvent,
-  publishEvent
+  publishEvent,
+  ListingQuery
 } from './events.service'
+import { sendCachedJson } from '../../utils/publicCache'
+
+// Public pages are the same for every visitor, so they are served from memory for a few seconds
+// (utils/publicCache.ts). The event page shows "N remaining", so it stays fresher than the list.
+const LISTING_TTL_MS = 15_000
+const EVENT_TTL_MS = 5_000
 
 /**
  * Public events listing: search, filters, sorting and pages
@@ -27,9 +34,10 @@ export const getEvents = async (req: Request, res: Response) => {
     const sortParam = str(req.query.sort)
     const sort = SORTS.includes(sortParam as SortOrder) ? (sortParam as SortOrder) : undefined
 
-    const result = await listEvents({
+    const query: ListingQuery = {
       q: str(req.query.q),
-      categories: list(req.query.category),
+      // order doesn't change the result, so sorting lets ?category=a&category=b share a cache entry
+      categories: [...new Set(list(req.query.category))].sort(),
       city: str(req.query.city),
       from: str(req.query.from),
       to: str(req.query.to),
@@ -37,8 +45,8 @@ export const getEvents = async (req: Request, res: Response) => {
       sort,
       page: Number(req.query.page) || 1,
       featured: req.query.featured === 'true' || req.query.featured === '1',
-    })
-    res.status(200).json(result)
+    }
+    await sendCachedJson(req, res, `events:${JSON.stringify(query)}`, LISTING_TTL_MS, () => listEvents(query))
   } catch (error: any) {
     res.status(500).json({ message: error.message })
   }
@@ -51,8 +59,7 @@ export const getEvents = async (req: Request, res: Response) => {
 export const getEvent = async (req: Request, res: Response) => {
   try {
     const id = req.params['id'] as string
-    const event = await getEventById(id)
-    res.status(200).json(event)
+    await sendCachedJson(req, res, `event:${id}`, EVENT_TTL_MS, () => getEventById(id))
   } catch (error: any) {
     res.status(404).json({ message: error.message })
   }

@@ -90,3 +90,21 @@ Database: ***.pooler.supabase.com
 | 50 buyers vs 20 places | 50 | 20 | 20 | held_count 20, hold rows 20 | 3344 ms | 2710 ms | 3341 ms | {"Not enough tickets left in this category":30} |
 | 10 buyers vs 1 seat | 10 | 1 | 1 | active holds on seat 1 | 1117 ms | 757 ms | 1116 ms | {"One or more of these seats is being held by someone else":9} |
 
+## 2026-12-08T22:50:10.190Z: PASS
+
+Database: ***.pooler.supabase.com
+
+| Test | Requests | Succeeded | Expected | Counter / rows | Total time | p50 | p95 | Refusals |
+|---|---|---|---|---|---|---|---|---|
+| 50 buyers vs 20 places | 50 | 20 | 20 | held_count 20, hold rows 20 | 1339 ms | 1145 ms | 1309 ms | {"Not enough tickets left in this category":30} |
+| 10 buyers vs 1 seat | 10 | 1 | 1 | active holds on seat 1 | 496 ms | 350 ms | 495 ms | {"One or more of these seats is being held by someone else":9} |
+
+## 2026-12-09T00:11:43.616Z: PASS
+
+Database: ***.pooler.supabase.com
+
+| Test | Requests | Succeeded | Expected | Counter / rows | Total time | p50 | p95 | Refusals |
+|---|---|---|---|---|---|---|---|---|
+| 50 buyers vs 20 places | 50 | 20 | 20 | held_count 20, hold rows 20 | 1254 ms | 1061 ms | 1237 ms | {"Not enough tickets left in this category":30} |
+| 10 buyers vs 1 seat | 10 | 1 | 1 | active holds on seat 1 | 465 ms | 333 ms | 465 ms | {"One or more of these seats is being held by someone else":9} |
+

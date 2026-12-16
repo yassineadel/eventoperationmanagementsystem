@@ -1,0 +1,417 @@
+{
+  "id": "2026-12-09T00-31-02-018Z",
+  "label": "api heavy 1",
+  "startedAt": "2026-12-09T00:31:02.018Z",
+  "finishedAt": "2026-12-09T00:31:37.310Z",
+  "status": "completed",
+  "plan": {
+    "suites": [
+      "api"
+    ],
+    "levels": [
+      "heavy"
+    ]
+  },
+  "environment": {
+    "database": {
+      "host": "***.pooler.supabase.com",
+      "port": "5432",
+      "local": false,
+      "connectionLimit": "15",
+      "pgbouncer": false,
+      "mode": "session"
+    },
+    "nodeEnv": "development",
+    "perfTestFlag": false,
+    "node": "v24.22.2",
+    "platform": "Windows_NT 10.0.26300",
+    "cpus": 20
+  },
+  "levels": {
+    "heavy": {
+      "id": "heavy",
+      "label": "Heavy",
+      "users": 500,
+      "durationMs": 30000,
+      "warmupMs": 5000,
+      "description": "500 visitors at once, a big on-sale"
+    }
+  },
+  "warnings": [
+    "Rate limiter is ON: set PERF_TEST=true in Backend/.env and restart the backend, or Heavy and Spike will mostly measure HTTP 429.",
+    "No upcoming published event: run npm run seed:events in Backend to test event detail."
+  ],
+  "results": [
+    {
+      "suite": "api",
+      "level": "heavy",
+      "users": 500,
+      "wallMs": 30031,
+      "aborted": false,
+      "runner": {
+        "cpu": 77,
+        "lagP99": 14.7,
+        "saturated": false
+      },
+      "totals": {
+        "count": 135397,
+        "ok": 0,
+        "errors": 135397,
+        "errorRate": 100,
+        "rps": 4508.6,
+        "min": null,
+        "avg": null,
+        "p50": null,
+        "p90": null,
+        "p95": null,
+        "p99": null,
+        "max": null,
+        "apdex": 0,
+        "successRate": 0,
+        "visitors": 45086
+      },
+      "scenarios": [
+        {
+          "id": "api.health",
+          "label": "GET /health (no database)",
+          "count": 33848,
+          "ok": 0,
+          "errors": 33848,
+          "errorRate": 100,
+          "rps": 1127.1,
+          "min": null,
+          "avg": null,
+          "p50": null,
+          "p90": null,
+          "p95": null,
+          "p99": null,
+          "max": null,
+          "apdex": 0,
+          "successRate": 0,
+          "visitors": 11271,
+          "errorReasons": {
+            "HTTP 429 /health": 33848
+          }
+        },
+        {
+          "id": "api.events",
+          "label": "GET /api/events (4 variants: pages, sort, category)",
+          "count": 33847,
+          "ok": 0,
+          "errors": 33847,
+          "errorRate": 100,
+          "rps": 1127.1,
+          "min": null,
+          "avg": null,
+          "p50": null,
+          "p90": null,
+          "p95": null,
+          "p99": null,
+          "max": null,
+          "apdex": 0,
+          "successRate": 0,
+          "visitors": 11271,
+          "errorReasons": {
+            "HTTP 429 /api/events": 11283,
+            "HTTP 429 /api/events?page=2": 11282,
+            "HTTP 429 /api/events?sort=price-low": 11282
+          }
+        },
+        {
+          "id": "api.events.popular",
+          "label": "GET /api/events?sort=popular",
+          "count": 33849,
+          "ok": 0,
+          "errors": 33849,
+          "errorRate": 100,
+          "rps": 1127.1,
+          "min": null,
+          "avg": null,
+          "p50": null,
+          "p90": null,
+          "p95": null,
+          "p99": null,
+          "max": null,
+          "apdex": 0,
+          "successRate": 0,
+          "visitors": 11271,
+          "errorReasons": {
+            "HTTP 429 /api/events?sort=popular": 33849
+          }
+        },
+        {
+          "id": "api.venues",
+          "label": "GET /api/venues",
+          "count": 33853,
+          "ok": 0,
+          "errors": 33853,
+          "errorRate": 100,
+          "rps": 1127.3,
+          "min": null,
+          "avg": null,
+          "p50": null,
+          "p90": null,
+          "p95": null,
+          "p99": null,
+          "max": null,
+          "apdex": 0,
+          "successRate": 0,
+          "visitors": 11273,
+          "errorReasons": {
+            "HTTP 429 /api/venues": 33853
+          }
+        }
+      ],
+      "timeline": [
+        {
+          "t": 0,
+          "count": 3000,
+          "errors": 3000,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 1,
+          "count": 2786,
+          "errors": 2786,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 2,
+          "count": 3205,
+          "errors": 3205,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 3,
+          "count": 2499,
+          "errors": 2499,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 4,
+          "count": 2534,
+          "errors": 2534,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 5,
+          "count": 4009,
+          "errors": 4009,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 6,
+          "count": 3109,
+          "errors": 3109,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 7,
+          "count": 3980,
+          "errors": 3980,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 8,
+          "count": 2488,
+          "errors": 2488,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 9,
+          "count": 2979,
+          "errors": 2979,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 10,
+          "count": 3152,
+          "errors": 3152,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 11,
+          "count": 5147,
+          "errors": 5147,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 12,
+          "count": 5333,
+          "errors": 5333,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 13,
+          "count": 4935,
+          "errors": 4935,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 14,
+          "count": 4752,
+          "errors": 4752,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 15,
+          "count": 5555,
+          "errors": 5555,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 16,
+          "count": 5162,
+          "errors": 5162,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 17,
+          "count": 5179,
+          "errors": 5179,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 18,
+          "count": 5324,
+          "errors": 5324,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 19,
+          "count": 3077,
+          "errors": 3077,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 20,
+          "count": 2736,
+          "errors": 2736,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 21,
+          "count": 2559,
+          "errors": 2559,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 22,
+          "count": 2962,
+          "errors": 2962,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 23,
+          "count": 3996,
+          "errors": 3996,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 24,
+          "count": 3066,
+          "errors": 3066,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 25,
+          "count": 3774,
+          "errors": 3774,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 26,
+          "count": 5019,
+          "errors": 5019,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 27,
+          "count": 4760,
+          "errors": 4760,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 28,
+          "count": 10960,
+          "errors": 10960,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 29,
+          "count": 16860,
+          "errors": 16860,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        },
+        {
+          "t": 30,
+          "count": 500,
+          "errors": 500,
+          "avg": null,
+          "p50": null,
+          "p95": null
+        }
+      ]
+    }
+  ]
+}

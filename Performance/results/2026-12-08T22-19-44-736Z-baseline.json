@@ -1,0 +1,252 @@
+{
+  "id": "2026-12-08T22-19-44-736Z",
+  "label": "Baseline",
+  "startedAt": "2026-12-08T22:19:44.736Z",
+  "finishedAt": "2026-12-08T22:19:56.973Z",
+  "status": "stopped",
+  "plan": {
+    "suites": [
+      "db",
+      "api"
+    ],
+    "levels": [
+      "normal",
+      "low",
+      "heavy",
+      "spike"
+    ]
+  },
+  "environment": {
+    "database": {
+      "host": "***.pooler.supabase.com",
+      "port": "5432",
+      "local": false,
+      "connectionLimit": "5",
+      "pgbouncer": false
+    },
+    "nodeEnv": "development",
+    "perfTestFlag": false,
+    "node": "v24.22.2",
+    "platform": "Windows_NT 10.0.26300",
+    "cpus": 20
+  },
+  "levels": {
+    "normal": {
+      "id": "normal",
+      "label": "Normal",
+      "users": 1,
+      "requestsPerScenario": 50,
+      "warmupMs": 0,
+      "description": "One visitor at a time, quiet hours"
+    },
+    "low": {
+      "id": "low",
+      "label": "Low",
+      "users": 5,
+      "durationMs": 30000,
+      "warmupMs": 5000,
+      "description": "5 visitors browsing at once"
+    },
+    "heavy": {
+      "id": "heavy",
+      "label": "Heavy",
+      "users": 100,
+      "durationMs": 30000,
+      "warmupMs": 5000,
+      "description": "100 visitors at once, a big on-sale"
+    },
+    "spike": {
+      "id": "spike",
+      "label": "Spike",
+      "users": 250,
+      "durationMs": 30000,
+      "warmupMs": 5000,
+      "description": "250 visitors in the same second"
+    }
+  },
+  "warnings": [],
+  "results": [
+    {
+      "suite": "db",
+      "level": "normal",
+      "users": 1,
+      "wallMs": 8724,
+      "aborted": true,
+      "totals": {
+        "count": 38,
+        "ok": 38,
+        "errors": 0,
+        "errorRate": 0,
+        "rps": 4.4,
+        "min": 72.6,
+        "avg": 229.6,
+        "p50": 226.4,
+        "p90": 378.5,
+        "p95": 384.4,
+        "p99": 390.6,
+        "max": 390.6
+      },
+      "scenarios": [
+        {
+          "id": "db.ping",
+          "label": "Round trip only (SELECT 1)",
+          "count": 8,
+          "ok": 8,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 0.9,
+          "min": 72.6,
+          "avg": 73.8,
+          "p50": 73.7,
+          "p90": 75.3,
+          "p95": 75.3,
+          "p99": 75.3,
+          "max": 75.3,
+          "errorReasons": {}
+        },
+        {
+          "id": "db.listEvents",
+          "label": "Event listing, soonest first",
+          "count": 8,
+          "ok": 8,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 0.9,
+          "min": 367.3,
+          "avg": 372.8,
+          "p50": 372.1,
+          "p90": 376.5,
+          "p95": 376.5,
+          "p99": 376.5,
+          "max": 376.5,
+          "errorReasons": {}
+        },
+        {
+          "id": "db.listEvents.popular",
+          "label": "Event listing, most popular",
+          "count": 8,
+          "ok": 8,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 0.9,
+          "min": 375,
+          "avg": 379.7,
+          "p50": 377.5,
+          "p90": 390.6,
+          "p95": 390.6,
+          "p99": 390.6,
+          "max": 390.6,
+          "errorReasons": {}
+        },
+        {
+          "id": "db.eventById",
+          "label": "One event with venue and tickets",
+          "count": 7,
+          "ok": 7,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 0.8,
+          "min": 222.9,
+          "avg": 226.5,
+          "p50": 226.4,
+          "p90": 230.8,
+          "p95": 230.8,
+          "p99": 230.8,
+          "max": 230.8,
+          "errorReasons": {}
+        },
+        {
+          "id": "db.venues",
+          "label": "All venues",
+          "count": 7,
+          "ok": 7,
+          "errors": 0,
+          "errorRate": 0,
+          "rps": 0.8,
+          "min": 74.8,
+          "avg": 75.4,
+          "p50": 75.3,
+          "p90": 76.3,
+          "p95": 76.3,
+          "p99": 76.3,
+          "max": 76.3,
+          "errorReasons": {}
+        }
+      ],
+      "timeline": [
+        {
+          "t": 0,
+          "count": 3,
+          "errors": 0,
+          "avg": 276.2,
+          "p50": 375.8,
+          "p95": 377.5
+        },
+        {
+          "t": 1,
+          "count": 5,
+          "errors": 0,
+          "avg": 224.1,
+          "p50": 224.7,
+          "p95": 375.8
+        },
+        {
+          "t": 2,
+          "count": 4,
+          "errors": 0,
+          "avg": 187.8,
+          "p50": 75,
+          "p95": 375.1
+        },
+        {
+          "t": 3,
+          "count": 5,
+          "errors": 0,
+          "avg": 228.7,
+          "p50": 230.8,
+          "p95": 390.6
+        },
+        {
+          "t": 4,
+          "count": 5,
+          "errors": 0,
+          "avg": 225.7,
+          "p50": 226.8,
+          "p95": 377.1
+        },
+        {
+          "t": 5,
+          "count": 4,
+          "errors": 0,
+          "avg": 190,
+          "p50": 74.8,
+          "p95": 384.4
+        },
+        {
+          "t": 6,
+          "count": 5,
+          "errors": 0,
+          "avg": 223.8,
+          "p50": 226.4,
+          "p95": 375
+        },
+        {
+          "t": 7,
+          "count": 5,
+          "errors": 0,
+          "avg": 225.4,
+          "p50": 222.9,
+          "p95": 378.5
+        },
+        {
+          "t": 8,
+          "count": 2,
+          "errors": 0,
+          "avg": 372.9,
+          "p50": 367.3,
+          "p95": 378.5
+        }
+      ]
+    }
+  ]
+}
