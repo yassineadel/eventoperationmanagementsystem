@@ -59,8 +59,14 @@ export type EventDetail = EventRow & {
   ticketCategories: TicketCategory[]
   createdBy: { fullName: string }
   staffAssignments: { id: string; staff: { id: string; fullName: string; username: string } }[]
-  stats: { revenue: number; orders: Partial<Record<OrderStatus, number>>; tickets: Partial<Record<TicketStatus, number>> }
+  stats: { revenue: number; orders: Partial<Record<OrderStatus, number>>; tickets: Partial<Record<TicketStatus, number>>; offlineScans: number }
+  gateConflicts: GateConflict[]
   availableCategories: { key: string; label: string; color: string | null; capacity: number }[]
+}
+// A guest a scanner phone let in offline although the ticket was no longer valid (found when the phone synced)
+export type GateConflict = {
+  id: string; scannedAt: string; method: 'QR' | 'MANUAL'; rejectReason: string | null
+  ticket: { id: string; attendeeName: string } | null; staff: { fullName: string }
 }
 export type OrderRow = {
   id: string; reference: string; status: OrderStatus; total: string; createdAt: string; paidAt: string | null; tickets: number

@@ -1,16 +1,24 @@
 import { Request, Response } from 'express'
-import { signEventPosterUpload, UploadsError } from './uploads.service'
+import { preparePoster, posterTypes, UploadsError } from './poster'
+import { storePoster } from './uploads.service'
 
-/** POST /api/uploads/event-poster-signature (administrators): a signed Cloudinary upload for one poster */
-export const eventPosterSignature = (_req: Request, res: Response) => {
+// Bound memory used by native decoders even when multiple admins are uploading.
+let processing = 0
+export const eventPoster = async (req: Request, res: Response) => {
+  if (processing >= 2) {
+    res.status(429).json({ message: 'Poster processing is busy. Try again shortly.' })
+    return
+  }
+  processing++
   try {
-    res.json(signEventPosterUpload())
+    const bytes = await preparePoster(req.body, req.is(posterTypes))
+    const url = await storePoster(bytes)
+    res.status(201).json({ url })
   } catch (error) {
-    if (error instanceof UploadsError) {
-      res.status(error.status).json({ message: error.message })
-      return
-    }
-    console.error('[uploads] could not sign an upload:', error instanceof Error ? error.message : error)
-    res.status(500).json({ message: 'Something went wrong' })
+    if (!(error instanceof UploadsError)) throw error
+    res.locals.rejectReason = error.status >= 500 ? 'storage_unavailable' : 'invalid_image'
+    res.status(error.status).json({ message: error.message })
+  } finally {
+    processing--
   }
 }

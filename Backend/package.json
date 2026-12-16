@@ -4,6 +4,8 @@
   "description": "",
   "main": "index.js",
   "scripts": {
+    "test:security": "node --test --require ts-node/register tests/http-security.test.cjs tests/security-policy.test.cjs tests/access.test.cjs tests/email-redis.test.cjs",
+    "test:gate": "node --test --require ts-node/register tests/gate-offline.test.cjs",
     "dev": "nodemon src/server.ts",
     "build": "tsc && node -e \"require('fs').cpSync('src/modules/venues/layouts','dist/modules/venues/layouts',{recursive:true})\"",
     "start": "node dist/server.js",
@@ -39,6 +41,7 @@
     "passport-google-oauth20": "^2.0.0",
     "prisma": "^5.22.0",
     "qrcode": "^1.5.4",
+    "sharp": "0.35.6",
     "stripe": "^23.0.0",
     "ws": "^8.23.0",
     "zod": "^4.4.3"

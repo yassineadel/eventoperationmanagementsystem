@@ -6,7 +6,7 @@ export type CsvCell = string | number | null | undefined
 function cell(value: CsvCell) {
   const text = value == null ? '' : String(value)
   // Quote anything with a comma, quote or line break; a leading = + - @ is kept as text in spreadsheets.
-  const safe = /^[=+\-@]/.test(text) ? `'${text}` : text
+  const safe = /^(?:[\t\r\n]|\s*[=+\-@])/.test(text) ? `'${text}` : text
   return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe
 }
 

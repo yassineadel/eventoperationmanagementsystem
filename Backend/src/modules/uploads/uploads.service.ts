@@ -1,28 +1,11 @@
-/**
- * Event posters are stored on Cloudinary. The admin's browser uploads the photo straight to
- * Cloudinary, so it never passes through our server; this service only signs each upload.
- *
- * A signature is a SHA-1 of the upload's settings (sorted by name, joined with "&") with the API
- * secret appended. Cloudinary rejects an upload whose settings differ from the signed ones, so the
- * browser cannot change the folder or the allowed formats, and the secret stays on the server.
- * A signature is valid for one hour from its timestamp.
- */
+import { UploadsError } from './poster'
 import crypto from 'crypto'
 import { env } from '../../config/env'
-
-export class UploadsError extends Error {
-  constructor(message: string, public status = 400) {
-    super(message)
-  }
-}
 
 // Every event poster goes in this Cloudinary folder
 export const EVENT_POSTER_FOLDER = 'hafletna/events'
 // Photos only; Cloudinary refuses other formats when this is signed
 export const EVENT_POSTER_FORMATS = 'jpg,jpeg,png,webp'
-// Checked in the browser before uploading (the free Cloudinary plan allows up to 10 MB per image)
-export const EVENT_POSTER_MAX_BYTES = 10 * 1024 * 1024
-
 export const uploadsConfigured = () => !!(env.CLOUDINARY_CLOUD_NAME && env.CLOUDINARY_API_KEY && env.CLOUDINARY_API_SECRET)
 
 /** Cloudinary's signature for these upload settings (excluding file, cloud_name, resource_type and api_key) */
@@ -34,7 +17,7 @@ export const signParams = (params: Record<string, string | number>, secret: stri
   return crypto.createHash('sha1').update(serialized + secret).digest('hex')
 }
 
-/** Everything the admin's browser needs to upload one event poster to Cloudinary */
+// The signing fields stay on the server. Only the resulting URL goes to the browser.
 export const signEventPosterUpload = () => {
   if (!uploadsConfigured()) {
     throw new UploadsError('Photo uploads are not set up on the server. Paste a link to the image instead.', 503)
@@ -43,6 +26,28 @@ export const signEventPosterUpload = () => {
   return {
     uploadUrl: `https://api.cloudinary.com/v1_1/${env.CLOUDINARY_CLOUD_NAME}/image/upload`,
     fields: { ...params, api_key: env.CLOUDINARY_API_KEY!, signature: signParams(params, env.CLOUDINARY_API_SECRET!) },
-    maxBytes: EVENT_POSTER_MAX_BYTES,
   }
+}
+
+export async function storePoster(bytes: Buffer) {
+  const { uploadUrl, fields } = signEventPosterUpload()
+  const body = new FormData()
+  for (const [key, value] of Object.entries(fields)) body.set(key, String(value))
+  body.set('file', new Blob([new Uint8Array(bytes)], { type: 'image/webp' }), 'poster.webp')
+  try {
+    const response = await fetch(uploadUrl, {
+      method: 'POST', body, redirect: 'error', signal: AbortSignal.timeout(25_000),
+    })
+    if (response.ok) {
+      const result = await response.json() as { secure_url?: unknown }
+      if (typeof result.secure_url === 'string') {
+        const url = new URL(result.secure_url)
+        if (url.origin === 'https://res.cloudinary.com' && !url.username && !url.password &&
+            url.pathname.startsWith('/' + env.CLOUDINARY_CLOUD_NAME + '/image/upload/')) return url.href
+      }
+    }
+  } catch {
+    // Storage failures must not expose provider errors or credentials.
+  }
+  throw new UploadsError('Photo storage is unavailable. Please retry later.', 502)
 }

@@ -1,10 +1,22 @@
 // The real gate API: talks to the backend (Backend/src/modules/gate).
 import { getDeviceId } from '@/lib/device';
 
-import type { GateEvent, LoginResult, ScanRequest, ScanResponse, Staff } from './types';
+import type {
+  GateEvent,
+  LoginResult,
+  Manifest,
+  ManualAdmitRequest,
+  OfflineScan,
+  OfflineScanOutcome,
+  ScanRequest,
+  ScanResponse,
+  Staff,
+} from './types';
 
 const BASE = process.env.EXPO_PUBLIC_API_URL;
 const TIMEOUT_MS = 10_000; // a gate can't wait forever; after this we treat it as "no connection"
+// A guest is waiting at the gate: if the server hasn't answered by now, check the ticket on the phone instead
+const GATE_TIMEOUT_MS = 4_000;
 
 // The server answered with an error (wrong password, not assigned, too many scans...).
 // `message` is the backend's own message, ready to show on screen.
@@ -33,12 +45,12 @@ export function setSignedOutHandler(handler: ((reason: string) => void) | null) 
 }
 
 // One HTTP request. Returns the JSON body, or throws ApiError / NetworkError.
-async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+async function request<T>(path: string, init: RequestInit = {}, timeoutMs = TIMEOUT_MS): Promise<T> {
   if (!BASE) throw new Error('EXPO_PUBLIC_API_URL is not set in Scanner/.env');
 
-  // Give up after TIMEOUT_MS
+  // Give up after timeoutMs
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   let res: Response;
   try {
     res = await fetch(`${BASE}${path}`, { ...init, signal: controller.signal });
@@ -67,9 +79,9 @@ const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
  * - 403: could be "this account is blocked" OR "not assigned to this event". To tell them apart we ask
  *   GET /me: if /me also fails, the account is the problem; if /me works, it was only a permission error.
  */
-async function authed<T>(token: string, path: string, init: RequestInit = {}): Promise<T> {
+async function authed<T>(token: string, path: string, init: RequestInit = {}, timeoutMs = TIMEOUT_MS): Promise<T> {
   try {
-    return await request<T>(path, { ...init, headers: { ...init.headers, ...bearer(token) } });
+    return await request<T>(path, { ...init, headers: { ...init.headers, ...bearer(token) } }, timeoutMs);
   } catch (e) {
     if (e instanceof ApiError && (e.status === 401 || e.status === 403)) {
       const loginProblem = e.status === 401 ? e : await checkLogin(token);
@@ -115,10 +127,28 @@ export async function httpGetAssignedEvents(token: string): Promise<GateEvent[]>
 
 // POST /api/gate/scan: check one QR code. The phone's id goes in the X-Device-Id header.
 export async function httpScan(token: string, req: ScanRequest): Promise<ScanResponse> {
+  return authed<ScanResponse>(token, '/api/gate/scan', await post(req), GATE_TIMEOUT_MS);
+}
+
+// POST /api/gate/admit: admit a guest picked from the guest list (recorded as MANUAL)
+export async function httpAdmitManually(token: string, req: ManualAdmitRequest): Promise<ScanResponse> {
+  return authed<ScanResponse>(token, '/api/gate/admit', await post(req), GATE_TIMEOUT_MS);
+}
+
+// GET /api/gate/events/:eventId/manifest: the guest list for offline scanning; with since, only the changes
+export async function httpGetManifest(token: string, eventId: string, since?: string): Promise<Manifest> {
+  const query = since ? `?since=${encodeURIComponent(since)}` : '';
+  return authed<Manifest>(token, `/api/gate/events/${encodeURIComponent(eventId)}/manifest${query}`);
+}
+
+// POST /api/gate/scans/sync: upload scans made offline (at most 200 at a time)
+export async function httpSyncScans(token: string, scans: OfflineScan[]): Promise<OfflineScanOutcome[]> {
+  const { results } = await authed<{ results: OfflineScanOutcome[] }>(token, '/api/gate/scans/sync', await post({ scans }));
+  return results;
+}
+
+// A JSON POST that names this phone in the X-Device-Id header
+async function post(body: unknown): Promise<RequestInit> {
   const deviceId = await getDeviceId();
-  return authed<ScanResponse>(token, '/api/gate/scan', {
-    method: 'POST',
-    headers: { ...json, 'X-Device-Id': deviceId },
-    body: JSON.stringify(req),
-  });
+  return { method: 'POST', headers: { ...json, 'X-Device-Id': deviceId }, body: JSON.stringify(body) };
 }

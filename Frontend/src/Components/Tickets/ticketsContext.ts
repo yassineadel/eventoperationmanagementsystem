@@ -1,6 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { Selection } from '../Booking/bookingModel'
-import type { PaymentReceipt, TicketResult, WalletState } from './ticketsModel'
+import type { TicketResult, WalletState } from './ticketsModel'
 
 export type TicketsContextValue = {
   state: WalletState; now: number; storageAvailable: boolean;
@@ -8,7 +7,6 @@ export type TicketsContextValue = {
   requestRefund: (id: string, confirmed: boolean) => TicketResult;
   resendTicket: (id: string) => TicketResult;
   resetSamples: () => void;
-  completeOrder: (receipt: PaymentReceipt, items: Selection[], names: Record<string, string>) => TicketResult;
 }
 export const TicketsContext = createContext<TicketsContextValue | null>(null)
 export function useTickets() {

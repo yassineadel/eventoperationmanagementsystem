@@ -2,7 +2,7 @@ import crypto from 'crypto'
 import { Prisma } from '@prisma/client'
 import prisma from '../../config/db'
 import { InventoryError, attachHoldsToOrder, getCheckoutHolds } from '../inventory/inventory.service'
-import { checkOrderPayment, failOrder, getPaymentProvider, providerFor, startPayment } from '../payments/payments.service'
+import { checkOrderPayment, failOrder, providerFor, startPayment } from '../payments/payments.service'
 import { guardTx } from '../../utils/guardTx'
 
 export const PAYMENT_WINDOW_MINUTES = 15

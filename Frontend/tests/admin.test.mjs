@@ -13,6 +13,10 @@ import { auditApi } from '../src/lib/auditLog.ts'
 import { summary, presetRange, daily, byCategory, perEvent } from '../src/Components/Admin/analytics.ts'
 import { toCsv } from '../src/Components/Admin/csv.ts'
 
+test('security: CSV treats leading spreadsheet operators and whitespace as text', () => {
+  assert.equal(toCsv([['  =total', '\tname', '@name', 'Hafletna']]), "'  =total,'\tname,'@name,Hafletna")
+})
+
 const JAZZ = '4f2a9c1e-7b3d-4e8a-9c21-5d6e7f8a9b01'
 const NILE_ARENA = '7c1e4b2a-91d3-4f0e-a6b5-2d8f3c9e1a07'
 const DOWNTOWN_HALL = '3a9d7e15-c2f8-4b60-9e4a-81b5d0f6c7e2'

@@ -1,3 +1,5 @@
+import { sessionToken } from '../../utils/sessions'
+import { AuthError } from './auth.error'
 import { Request, Response } from 'express'
 import { setAuthCookie, clearAuthCookie } from '../../utils/cookie'
 import {
@@ -22,7 +24,8 @@ export const register = async (req: Request, res: Response) => {
     const { fullName, email, password, phone } = req.body
     const result = await registerUser(fullName, email, password, phone)
     res.status(201).json(result)
-  } catch (error: any) {
+  } catch (error) {
+    if (!(error instanceof AuthError)) throw error
     res.status(400).json({ message: error.message })
   }
 }
@@ -32,7 +35,8 @@ export const verify = async (req: Request, res: Response) => {
     const { email, code } = req.body
     const result = await verifyEmail(email, code)
     res.status(200).json(result)
-  } catch (error: any) {
+  } catch (error) {
+    if (!(error instanceof AuthError)) throw error
     res.status(400).json({ message: error.message })
   }
 }
@@ -45,7 +49,8 @@ export const login = async (req: Request, res: Response) => {
     setAuthCookie(res, token)
 
     res.status(200).json({ message: 'Login successful', user })
-  } catch (error: any) {
+  } catch (error) {
+    if (!(error instanceof AuthError)) throw error
     res.status(401).json({ message: error.message })
   }
 }
@@ -54,7 +59,8 @@ export const forgotPasswordHandler = async (req: Request, res: Response) => {
     const { email } = req.body
     const result = await forgotPassword(email)
     res.status(200).json(result)
-  } catch (error: any) {
+  } catch (error) {
+    if (!(error instanceof AuthError)) throw error
     res.status(400).json({ message: error.message })
   }
 }
@@ -64,21 +70,23 @@ export const resetPasswordHandler = async (req: Request, res: Response) => {
     const { email, code, newPassword } = req.body
     const result = await resetPassword(email, code, newPassword)
     res.status(200).json(result)
-  } catch (error: any) {
+  } catch (error) {
+    if (!(error instanceof AuthError)) throw error
     res.status(400).json({ message: error.message })
   }
 }
 
 export const logout = async (req: Request, res: Response) => {
   try {
-    const token = req.cookies?.token || req.headers.authorization?.split(' ')[1]
+    const token = sessionToken(req.cookies?.token, req.headers.authorization)
 
     if (token) await logoutUser(token)
 
     clearAuthCookie(res)
 
     res.status(200).json({ message: 'Logged out successfully' })
-  } catch (error: any) {
+  } catch (error) {
+    if (!(error instanceof AuthError)) throw error
     res.status(400).json({ message: error.message })
   }
 }
@@ -86,9 +94,10 @@ export const logout = async (req: Request, res: Response) => {
 export const me = async (req: Request, res: Response) => {
   try {
     const user = await getCurrentUser(req.user!.id)
-      // Accounts are only created after email verification (or via Google), so always true
-  res.status(200).json({ user: { ...user, emailVerified: true } })
-  } catch (error: any) {
+    // Accounts are only created after email verification (or via Google), so always true
+    res.status(200).json({ user: { ...user, emailVerified: true } })
+  } catch (error) {
+    if (!(error instanceof AuthError)) throw error
     res.status(404).json({ message: error.message })
   }
 }
@@ -97,7 +106,8 @@ export const updateMe = async (req: Request, res: Response) => {
   try {
     const user = await updateProfile(req.user!.id, req.body)
     res.status(200).json({ user })
-  } catch (error: any) {
+  } catch (error) {
+    if (!(error instanceof AuthError)) throw error
     res.status(400).json({ message: error.message })
   }
 }
@@ -107,7 +117,8 @@ export const changePasswordHandler = async (req: Request, res: Response) => {
     const { currentPassword, newPassword } = req.body
     const result = await changePassword(req.user!.id, currentPassword, newPassword)
     res.status(200).json(result)
-  } catch (error: any) {
+  } catch (error) {
+    if (!(error instanceof AuthError)) throw error
     res.status(400).json({ message: error.message })
   }
 }
@@ -116,7 +127,8 @@ export const requestEmailChangeHandler = async (req: Request, res: Response) => 
   try {
     const result = await requestEmailChange(req.user!.id, req.body.newEmail)
     res.status(200).json(result)
-  } catch (error: any) {
+  } catch (error) {
+    if (!(error instanceof AuthError)) throw error
     res.status(400).json({ message: error.message })
   }
 }
@@ -125,7 +137,8 @@ export const verifyEmailChangeHandler = async (req: Request, res: Response) => {
   try {
     const result = await verifyEmailChange(req.user!.id, req.body.code)
     res.status(200).json(result)
-  } catch (error: any) {
+  } catch (error) {
+    if (!(error instanceof AuthError)) throw error
     res.status(400).json({ message: error.message })
   }
 }
@@ -134,7 +147,8 @@ export const updatePreferencesHandler = async (req: Request, res: Response) => {
   try {
     const result = await updatePreferences(req.user!.id, req.body.marketingOptIn)
     res.status(200).json(result)
-  } catch (error: any) {
+  } catch (error) {
+    if (!(error instanceof AuthError)) throw error
     res.status(400).json({ message: error.message })
   }
 }
@@ -143,7 +157,8 @@ export const requestDeletionHandler = async (req: Request, res: Response) => {
   try {
     const result = await requestAccountDeletion(req.user!.id, req.body.confirmEmail)
     res.status(200).json(result)
-  } catch (error: any) {
+  } catch (error) {
+    if (!(error instanceof AuthError)) throw error
     res.status(400).json({ message: error.message })
   }
 }
@@ -152,7 +167,8 @@ export const cancelDeletionHandler = async (req: Request, res: Response) => {
   try {
     const result = await cancelAccountDeletion(req.user!.id)
     res.status(200).json(result)
-  } catch (error: any) {
+  } catch (error) {
+    if (!(error instanceof AuthError)) throw error
     res.status(400).json({ message: error.message })
   }
 }

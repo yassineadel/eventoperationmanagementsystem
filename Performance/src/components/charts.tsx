@@ -163,17 +163,3 @@ export function GroupedBars({ groups, height = 300, width = 520, labelSeries }: 
     </div>
   )
 }
-
-/** Tiny inline trend line for tables and cards. */
-export function Sparkline({ values, color = '#4c7dff' }: { values: (number | null)[]; color?: string }) {
-  const clean = values.map((v) => v ?? 0)
-  const max = Math.max(1, ...clean)
-  const w = 96
-  const h = 26
-  const d = clean.map((v, i) => `${i ? 'L' : 'M'}${((i / Math.max(1, clean.length - 1)) * w).toFixed(1)},${(h - 2 - (v / max) * (h - 4)).toFixed(1)}`).join('')
-  return (
-    <svg className="sparkline" viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
-      <path d={d} fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-}

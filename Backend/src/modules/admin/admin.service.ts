@@ -133,11 +133,23 @@ export const getEvent = async (id: string) => {
     },
   })
   if (!event) throw new AdminError('Event not found', 404)
-  const [revenue, orders, tickets, venueCategories] = await Promise.all([
+  const [revenue, orders, tickets, venueCategories, offlineScans, gateConflicts] = await Promise.all([
     prisma.order.aggregate({ where: { eventId: id, status: 'PAID' }, _sum: { total: true } }),
     prisma.order.groupBy({ by: ['status'], where: { eventId: id }, _count: true }),
     prisma.ticket.groupBy({ by: ['status'], where: { eventId: id }, _count: true }),
     getVenueCategories(event.venue.slug),
+    prisma.scanRecord.count({ where: { eventId: id, recordedOffline: true } }),
+    // Guests a phone let in offline with a ticket the server would have refused (FR-APP-27)
+    prisma.scanRecord.findMany({
+      where: { eventId: id, isConflict: true },
+      select: {
+        id: true, scannedAt: true, method: true, rejectReason: true,
+        ticket: { select: { id: true, attendeeName: true } },
+        staff: { select: { fullName: true } },
+      },
+      orderBy: { scannedAt: 'desc' },
+      take: 50,
+    }),
   ])
   return {
     ...event,
@@ -145,7 +157,9 @@ export const getEvent = async (id: string) => {
       revenue: Number(revenue._sum.total ?? 0),
       orders: Object.fromEntries(orders.map((o) => [o.status, o._count])),
       tickets: Object.fromEntries(tickets.map((t) => [t.status, t._count])),
+      offlineScans,
     },
+    gateConflicts,
     // venue areas not priced yet, so the admin can add them
     availableCategories: venueCategories.filter((c) => !event.ticketCategories.some((t) => t.categoryKey === c.key)),
   }
@@ -473,7 +487,7 @@ export const getTicket = async (id: string) => {
       seat: { select: { section: true, row: true, number: true } },
       orderItem: { select: { unitPrice: true, serviceFeeAmount: true, order: { select: { id: true, reference: true, paidAt: true } } } },
       refunds: { select: { id: true, status: true, type: true, amount: true, reason: true, rejectionReason: true, createdAt: true }, orderBy: { createdAt: 'desc' } },
-      scanRecords: { select: { id: true, result: true, method: true, scannedAt: true }, orderBy: { scannedAt: 'desc' }, take: 10 },
+      scanRecords: { select: { id: true, result: true, method: true, scannedAt: true, recordedOffline: true, isConflict: true }, orderBy: { scannedAt: 'desc' }, take: 10 },
     },
   })
   if (!ticket) throw new AdminError('Ticket not found', 404)

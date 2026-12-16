@@ -1,10 +1,11 @@
 import bcrypt from 'bcrypt'
-import jwt from 'jsonwebtoken'
+import { createHash } from 'node:crypto'
+import { signGateSession } from '../../utils/sessions'
 import { Prisma } from '@prisma/client'
 import prisma from '../../config/db'
 import { env } from '../../config/env'
 import { guardTx } from '../../utils/guardTx'
-import type { ScanRejectReason, StaffRole } from '@prisma/client'
+import type { ScanMethod, ScanRejectReason, ScanResult, StaffRole } from '@prisma/client'
 
 // An error that carries the HTTP status to send back (401, 403…)
 export class GateError extends Error {
@@ -30,7 +31,7 @@ export const login = async (username: string, password: string) => {
   }
 
   // 4. Make the token. typ: 'gate' marks it as a staff token, not a website-user token.
-  const token = jwt.sign({ typ: 'gate', staffId: staff.id }, env.JWT_SECRET, { expiresIn: '14h' })
+  const token = signGateSession(staff.id, env.JWT_SECRET)
 
   // 5. Send back the token and some basic info. Never send the password hash.
   return {
@@ -65,6 +66,14 @@ const activeAssignment = (staffId: string, now: Date): Prisma.StaffEventAssignme
 })
 
 /**
+ * Only events created on or after GATE_EVENTS_FROM reach the gate app. Events that were already on the
+ * website before the app shipped never appear in it, so nothing about them is sent to the phones.
+ * Applied to every gate read and write: events list, guest-list download, scans, sync and manual admission.
+ */
+const gateEvents = (): Prisma.EventWhereInput =>
+  env.GATE_EVENTS_FROM ? { createdAt: { gte: env.GATE_EVENTS_FROM } } : {}
+
+/**
  * The events this staff member can scan: assigned ones for scanners, all for app admins.
  * Only events that haven't ended yet. No prices (FR-APP-08).
  */
@@ -75,6 +84,7 @@ export const getAssignedEvents = async (staffId: string, role: StaffRole) => {
 
   const events = await prisma.event.findMany({
     where: {
+      ...gateEvents(),
       status: 'PUBLISHED',
       startAt: { gte: oneDayAgo },
       // App admins see every event; scanners only those they are assigned to, while the assignment is active
@@ -90,6 +100,90 @@ export const getAssignedEvents = async (staffId: string, role: StaffRole) => {
     .map((e) => ({ id: e.id, name: e.name, venueName: e.venue.name, startAt: e.startAt, seated: e.venue.type === 'SEATED' }))
 }
 
+/**
+ * May this staff member work the gate of this event at `at`? One query: the event (inside the gate-app
+ * cutoff) with this staff member's active assignment joined in. App admins may work any gate-app event.
+ */
+const assertGateAccess = async (staffId: string, role: StaffRole, eventId: string, at: Date) => {
+  const event = await prisma.event.findFirst({
+    where: { id: eventId, ...gateEvents() },
+    select: {
+      id: true,
+      status: true,
+      staffAssignments: { where: activeAssignment(staffId, at), select: { id: true }, take: 1 },
+    },
+  })
+  if (!event) throw new GateError('This event is not available in the gate app', 404)
+  if (role !== 'APP_ADMIN' && event.staffAssignments.length === 0) {
+    throw new GateError('You are not assigned to this event', 403)
+  }
+  return event
+}
+
+// The device that scanned. Created the first time we see it, and we note when it was last used.
+// TODO: refuse scans from devices that are not activated (FR-APP-05/06). Separate task.
+const touchDevice = (deviceIdentifier: string, now: Date) =>
+  prisma.device.upsert({
+    where: { deviceIdentifier },
+    create: { deviceIdentifier, lastSeenAt: now },
+    update: { lastSeenAt: now },
+    select: { id: true },
+  })
+
+// ─── Offline guest list ─────────────────────────────────────────────────────
+
+/**
+ * How a QR code is stored on the phones. The phone hashes what its camera reads and looks the hash up,
+ * so it can check tickets offline without holding the codes themselves: a lost phone can't be used to
+ * make valid tickets (NFR-13).
+ */
+export const qrHash = (code: string) => createHash('sha256').update(code, 'utf8').digest('hex')
+
+// Changes are fetched from slightly before the phone's last sync time, so a ticket updated while the
+// previous download was being read is never missed. Sending a row twice is harmless.
+const SYNC_OVERLAP_MS = 5_000
+
+/**
+ * GET /api/gate/events/:eventId/manifest: the guest list the phone saves for offline scanning.
+ * Without `since` it is the whole list; with it, only tickets changed since then (used at another gate,
+ * refunded, voided, transferred to a new QR code, or newly sold). No prices (FR-APP-08).
+ */
+export const getEventManifest = async (staffId: string, role: StaffRole, eventId: string, since?: Date) => {
+  // Taken before the read: the phone sends it back as `since` next time
+  const generatedAt = new Date()
+  const event = await assertGateAccess(staffId, role, eventId, generatedAt)
+
+  const tickets = await prisma.ticket.findMany({
+    where: { eventId, ...(since ? { updatedAt: { gt: new Date(since.getTime() - SYNC_OVERLAP_MS) } } : {}) },
+    select: {
+      id: true,
+      qrToken: true,
+      status: true,
+      usedAt: true,
+      attendeeName: true,
+      ticketCategory: { select: { name: true } },
+      seat: { select: { section: true, row: true, number: true } },
+    },
+  })
+
+  return {
+    eventId,
+    // A cancelled event turns every ticket away, also offline
+    eventStatus: event.status,
+    generatedAt,
+    full: !since,
+    tickets: tickets.map((t) => ({
+      id: t.id,
+      qrHash: qrHash(t.qrToken),
+      attendeeName: t.attendeeName,
+      category: t.ticketCategory.name,
+      ...(t.seat ? { seat: seatLabel(t.seat) } : {}),
+      status: t.status,
+      usedAt: t.usedAt,
+    })),
+  }
+}
+
 // ─── Scanning ───────────────────────────────────────────────────────────────
 
 /**
@@ -100,6 +194,9 @@ export type ScanResponse =
   | { result: 'ACCEPTED'; attendeeName: string; category: string; seat?: string }
   | { result: 'REJECTED'; reason: ScanRejectReason; usedAt?: Date }
 
+// Which ticket a check-in is about: the QR code that was scanned, or the ticket picked from the guest list
+type TicketLookup = { method: 'QR'; code: string } | { method: 'MANUAL'; ticketId: string }
+
 export interface ScanInput {
   staffId: string
   role: StaffRole
@@ -108,6 +205,8 @@ export interface ScanInput {
   code: string
   deviceIdentifier: string
 }
+
+export type CheckInInput = Omit<ScanInput, 'code'> & TicketLookup
 
 // The ticket fields a scan needs: enough to decide, and to show the name, category and seat
 const scanTicketSelect = {
@@ -122,6 +221,12 @@ const scanTicketSelect = {
 } as const
 
 type ScanTicket = Prisma.TicketGetPayload<{ select: typeof scanTicketSelect }>
+
+const findTicket = (lookup: TicketLookup) =>
+  prisma.ticket.findUnique({
+    where: lookup.method === 'QR' ? { qrToken: lookup.code } : { id: lookup.ticketId },
+    select: scanTicketSelect,
+  })
 
 // A readable seat label for the gate screen, e.g. "ORC-A-5" (section-row-number)
 const seatLabel = (s: { section: string; row: string; number: number }) => `${s.section}-${s.row}-${s.number}`
@@ -176,40 +281,25 @@ const isDuplicateScanId = (error: unknown) =>
   error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002'
 
 /**
- * POST /api/gate/scan: check a QR code at the gate and admit the ticket if it is valid.
- * Every scan, accepted or rejected, is saved in scan_records (FR-APP-15).
+ * Admit a ticket online, by QR code or from the guest list (method MANUAL, FR-APP-25).
+ * Every attempt, accepted or rejected, is saved in scan_records (FR-APP-15).
  */
-export const scanTicket = async (input: ScanInput): Promise<ScanResponse> => {
-  const { staffId, role, clientScanId, eventId, code, deviceIdentifier } = input
+export const checkIn = async (input: CheckInInput): Promise<ScanResponse> => {
+  const { staffId, role, clientScanId, eventId, deviceIdentifier } = input
   const now = new Date()
 
-  // 1. Permission: scanners need an active assignment to this event; app admins can scan any event
-  if (role === 'APP_ADMIN') {
-    const event = await prisma.event.findUnique({ where: { id: eventId }, select: { id: true } })
-    if (!event) throw new GateError('Event not found', 404)
-  } else {
-    const assignment = await prisma.staffEventAssignment.findFirst({
-      where: { ...activeAssignment(staffId, now), eventId },
-      select: { id: true },
-    })
-    if (!assignment) throw new GateError('You are not assigned to this event', 403)
-  }
+  // 1. Permission: scanners need an active assignment to this event; app admins can scan any gate-app event
+  await assertGateAccess(staffId, role, eventId, now)
 
   // 2. Same scan sent again (after a network error): give the same answer and change nothing
   const previous = await prisma.scanRecord.findUnique({ where: { clientScanId }, select: { id: true } })
   if (previous) return replayScan(clientScanId, staffId)
 
-  // 3. The device that scanned. Created the first time we see it, and we note when it was last used.
-  // TODO: refuse scans from devices that are not activated (FR-APP-05/06). Separate task.
-  const device = await prisma.device.upsert({
-    where: { deviceIdentifier },
-    create: { deviceIdentifier, lastSeenAt: now },
-    update: { lastSeenAt: now },
-    select: { id: true },
-  })
+  // 3. The device that scanned
+  const device = await touchDevice(deviceIdentifier, now)
 
-  // 4. Find the ticket by its QR code and decide
-  const ticket = await prisma.ticket.findUnique({ where: { qrToken: code }, select: scanTicketSelect })
+  // 4. Find the ticket and decide
+  const ticket = await findTicket(input)
   const reason = ticket ? rejectReasonFor(ticket, eventId) : 'INVALID'
 
   // The scan record, without its result yet (filled in below)
@@ -217,10 +307,10 @@ export const scanTicket = async (input: ScanInput): Promise<ScanResponse> => {
     clientScanId,
     eventId,
     ticketId: ticket?.id ?? null,
-    scannedCode: code,
+    scannedCode: input.method === 'QR' ? input.code : null,
     staffId,
     deviceId: device.id,
-    method: 'QR' as const,
+    method: input.method,
     scannedAt: now,
     recordedOffline: false,
   }
@@ -261,4 +351,145 @@ export const scanTicket = async (input: ScanInput): Promise<ScanResponse> => {
     if (isDuplicateScanId(error)) return replayScan(clientScanId, staffId)
     throw error
   }
+}
+
+/** POST /api/gate/scan: check a QR code at the gate and admit the ticket if it is valid. */
+export const scanTicket = (input: ScanInput) => checkIn({ ...input, method: 'QR' })
+
+// ─── Offline sync ───────────────────────────────────────────────────────────
+
+/** A scan the phone made while it had no connection, decided from its saved guest list. */
+export type OfflineScan = {
+  clientScanId: string
+  eventId: string
+  // When the phone made it. The ticket's usedAt is set to this, not to the upload time.
+  scannedAt: Date
+  // What the phone showed at the gate
+  localResult: ScanResult
+  localReason?: ScanRejectReason
+} & TicketLookup
+
+export interface OfflineSyncInput {
+  staffId: string
+  role: StaffRole
+  deviceIdentifier: string
+  scans: OfflineScan[]
+}
+
+/**
+ * The outcome of one uploaded scan.
+ * - SAVED: recorded now. DUPLICATE: an earlier upload already recorded it.
+ * - REFUSED: not recorded (for example, no access to the event at the time of the scan).
+ *   Retrying won't help, so the phone drops it from its queue and reports it.
+ * `conflict` marks an admission the server would have refused: the ticket was already used at another
+ * gate, refunded, cancelled or moved to a new QR code before this phone let the guest in (FR-APP-27).
+ */
+export type OfflineScanOutcome =
+  | { clientScanId: string; status: 'SAVED' | 'DUPLICATE'; result: ScanResult; conflict: boolean }
+  | { clientScanId: string; status: 'REFUSED'; message: string }
+
+// A phone clock may run a little fast; a scan is never recorded later than its upload
+const notInFuture = (at: Date, now: Date) => (at.getTime() > now.getTime() ? now : at)
+
+/**
+ * POST /api/gate/scans/sync: record the scans a phone made offline, once it is back online.
+ *
+ * The phone already decided at the gate, so this records what happened rather than deciding again:
+ * - Turned away offline: saved as REJECTED. The ticket is not touched, because the guest did not get in;
+ *   if their ticket was in fact valid they can be scanned again.
+ * - Let in offline: the ticket is marked USED at the time of the scan, exactly once, with the same
+ *   "only if still VALID" update as online scanning. If it was no longer valid, the scan is still saved
+ *   as ACCEPTED (the guest is inside) and flagged isConflict for the admin to review.
+ * Scans are handled oldest first, so the first admission of a ticket is the one that counts.
+ * Uploading the same batch again changes nothing: clientScanId is unique.
+ */
+export const syncOfflineScans = async ({ staffId, role, deviceIdentifier, scans }: OfflineSyncInput): Promise<OfflineScanOutcome[]> => {
+  const now = new Date()
+  const ordered = [...scans].sort((a, b) => a.scannedAt.getTime() - b.scannedAt.getTime())
+
+  // Scans already recorded by an earlier upload (one query for the whole batch)
+  const saved = await prisma.scanRecord.findMany({
+    where: { clientScanId: { in: ordered.map((s) => s.clientScanId) } },
+    select: { clientScanId: true, staffId: true, result: true, isConflict: true },
+  })
+  const savedById = new Map(saved.map((r) => [r.clientScanId, r]))
+
+  const device = await touchDevice(deviceIdentifier, now)
+  const outcomes = new Map<string, OfflineScanOutcome>()
+
+  for (const scan of ordered) {
+    const { clientScanId } = scan
+    const previous = savedById.get(clientScanId)
+    if (previous) {
+      outcomes.set(clientScanId, previous.staffId === staffId
+        ? { clientScanId, status: 'DUPLICATE', result: previous.result, conflict: previous.isConflict }
+        : { clientScanId, status: 'REFUSED', message: 'This scan id has already been used' })
+      continue
+    }
+
+    const scannedAt = notInFuture(scan.scannedAt, now)
+    try {
+      // Access is judged at the time of the scan: the assignment had to be active then
+      await assertGateAccess(staffId, role, scan.eventId, scannedAt)
+      outcomes.set(clientScanId, await saveOfflineScan(scan, scannedAt, staffId, device.id))
+    } catch (error) {
+      if (error instanceof GateError) {
+        outcomes.set(clientScanId, { clientScanId, status: 'REFUSED', message: error.message })
+      } else if (isDuplicateScanId(error)) {
+        // The same scan arrived twice at once and the other copy was saved first
+        outcomes.set(clientScanId, { clientScanId, status: 'DUPLICATE', result: scan.localResult, conflict: false })
+      } else {
+        throw error
+      }
+    }
+  }
+
+  // Answer in the order the phone sent them
+  return scans.map((s) => outcomes.get(s.clientScanId)!)
+}
+
+const saveOfflineScan = async (scan: OfflineScan, scannedAt: Date, staffId: string, deviceId: string): Promise<OfflineScanOutcome> => {
+  const { clientScanId, eventId } = scan
+  const ticket = await findTicket(scan)
+  const record = {
+    clientScanId,
+    eventId,
+    ticketId: ticket?.id ?? null,
+    scannedCode: scan.method === 'QR' ? scan.code : null,
+    staffId,
+    deviceId,
+    method: scan.method as ScanMethod,
+    scannedAt,
+    recordedOffline: true,
+  }
+
+  // Turned away at the gate: record why, and leave the ticket as it is
+  if (scan.localResult === 'REJECTED') {
+    await prisma.scanRecord.create({ data: { ...record, result: 'REJECTED', rejectReason: scan.localReason ?? 'INVALID' } })
+    return { clientScanId, status: 'SAVED', result: 'REJECTED', conflict: false }
+  }
+
+  // Let in, but the code matches no ticket now (its ticket was transferred and given a new code)
+  if (!ticket) {
+    await prisma.scanRecord.create({ data: { ...record, result: 'ACCEPTED', rejectReason: 'INVALID', isConflict: true } })
+    return { clientScanId, status: 'SAVED', result: 'ACCEPTED', conflict: true }
+  }
+
+  const conflictReason = await prisma.$transaction(async (tx) => {
+    await guardTx(tx)
+    let reason = rejectReasonFor(ticket, eventId)
+    if (!reason) {
+      const { count } = await tx.ticket.updateMany({
+        where: { id: ticket.id, status: 'VALID' },
+        data: { status: 'USED', usedAt: scannedAt },
+      })
+      // Another gate admitted it between our read and this update
+      if (count === 0) reason = 'ALREADY_USED'
+    }
+    await tx.scanRecord.create({
+      data: { ...record, result: 'ACCEPTED', rejectReason: reason, isConflict: reason !== null },
+    })
+    return reason
+  })
+  return { clientScanId, status: 'SAVED', result: 'ACCEPTED', conflict: conflictReason !== null }
 }

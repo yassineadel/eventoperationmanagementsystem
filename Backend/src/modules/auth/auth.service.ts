@@ -1,5 +1,6 @@
 import bcrypt from 'bcrypt'
-import jwt from 'jsonwebtoken'
+import { signWebsiteSession, verifySession } from '../../utils/sessions'
+import { AuthError } from './auth.error'
 import crypto from 'crypto'
 import prisma from '../../config/db'
 import redis from '../../config/redis'
@@ -29,7 +30,7 @@ export const registerUser = async (
 ) => {
   // Check if email is already registered
   const existingUser = await prisma.user.findUnique({ where: { email } })
-  if (existingUser) throw new Error('Email already in use')
+  if (existingUser) throw new AuthError('Email already in use')
 
   // Hash the password
   const passwordHash = await bcrypt.hash(password, 10)
@@ -63,21 +64,21 @@ export const verifyEmail = async (email: string, code: string) => {
   const attempts = await redis.incr(attemptKey)
   if (attempts === 1) await redis.expire(attemptKey, 600)
   if (attempts > 5) {
-    throw new Error('Too many incorrect attempts. Please register again.')
+    throw new AuthError('Too many incorrect attempts. Please register again.')
   }
 
   // Get the code from Redis
   const storedCode = await redis.get(`verify:${email}`)
 
   // Check if code exists
-  if (!storedCode) throw new Error('Verification code expired or not found')
+  if (!storedCode) throw new AuthError('Verification code expired or not found')
 
   // Check if code matches
-  if (storedCode !== code) throw new Error('Invalid verification code')
+  if (storedCode !== code) throw new AuthError('Invalid verification code')
 
   // Get the pending user data from Redis
   const pendingUser = await redis.get(`pending:${email}`)
-  if (!pendingUser) throw new Error('Registration data expired please register again')
+  if (!pendingUser) throw new AuthError('Registration data expired please register again')
 
   // Parse the user data
   const userData = JSON.parse(pendingUser)
@@ -118,24 +119,20 @@ export const loginUser = async (email: string, password: string) => {
   })
 
   // Google-only accounts have no password
-  if (!user || !user.passwordHash) throw new Error('Invalid credentials')
+  if (!user || !user.passwordHash) throw new AuthError('Invalid credentials')
 
   const isMatch = await bcrypt.compare(password, user.passwordHash)
-  if (!isMatch) throw new Error('Invalid credentials')
+  if (!isMatch) throw new AuthError('Invalid credentials')
 
   // Only reveal the block AFTER the password is confirmed correct (FR-AUT-13)
   if (user.isBlocked) {
-    throw new Error(BLOCKED_MESSAGE)
+    throw new AuthError(BLOCKED_MESSAGE)
   }
 
   // Separate the hash from everything else
   const { passwordHash, isBlocked, ...safeUser } = user
 
-  const token = jwt.sign(
-    { id: user.id, role: user.role },
-    JWT_SECRET,
-    { expiresIn: '7d' }
-  )
+  const token = signWebsiteSession(user, JWT_SECRET)
 
   return { token, user: safeUser }
 }
@@ -146,7 +143,8 @@ export const loginUser = async (email: string, password: string) => {
 export const forgotPassword = async (email: string) => {
   // Check if user exists
   const user = await prisma.user.findUnique({ where: { email } })
-  if (!user) throw new Error('No account found with this email')
+  const response = { message: 'If the account exists, a password reset code will be sent.' }
+  if (!user) return response
 
   // Generate a 6 digit code
   const code = generateVerificationCode()
@@ -157,7 +155,7 @@ export const forgotPassword = async (email: string) => {
   // Send the code to the user's email
   await sendPasswordResetEmail(email, code)
 
-  return { message: 'Password reset code sent to your email' }
+  return response
 }
 
 /**
@@ -169,17 +167,17 @@ export const resetPassword = async (email: string, code: string, newPassword: st
   const attempts = await redis.incr(attemptKey)
   if (attempts === 1) await redis.expire(attemptKey, 600)
   if (attempts > 5) {
-    throw new Error('Too many incorrect attempts. Please request a new code.')
+    throw new AuthError('Too many incorrect attempts. Please request a new code.')
   }
 
   // Get the code from Redis
   const storedCode = await redis.get(`reset:${email}`)
 
   // Check if code exists
-  if (!storedCode) throw new Error('Reset code expired or not found')
+  if (!storedCode) throw new AuthError('Reset code expired or not found')
 
   // Check if code matches
-  if (storedCode !== code) throw new Error('Invalid reset code')
+  if (storedCode !== code) throw new AuthError('Invalid reset code')
 
   // Hash the new password
   const passwordHash = await bcrypt.hash(newPassword, 10)
@@ -201,7 +199,8 @@ export const resetPassword = async (email: string, code: string, newPassword: st
  * Logs out a user by blacklisting their token
  */
 export const logoutUser = async (token: string) => {
-  // Blacklist the token in Redis for 7 days
+  // Only valid website sessions belong in the revocation list.
+  try { verifySession(token, JWT_SECRET, 'web') } catch { return }
   await redis.set(`blacklist:${token}`, 'blacklisted', 'EX', 60 * 60 * 24 * 7)
 
   return { message: 'Logged out successfully' }
@@ -224,7 +223,7 @@ export const getCurrentUser = async (userId: string) => {
     },
   })
 
-  if (!user) throw new Error('User not found')
+  if (!user) throw new AuthError('User not found')
   return user
 }
 
@@ -248,18 +247,18 @@ export const updateProfile = async (userId: string, data: { fullName: string; ph
  */
 export const changePassword = async (userId: string, currentPassword: string, newPassword: string) => {
   const user = await prisma.user.findUnique({ where: { id: userId } })
-  if (!user) throw new Error('User not found')
+  if (!user) throw new AuthError('User not found')
 
   // Google-only accounts have no password to check
   if (!user.passwordHash) {
-    throw new Error('This account signs in with Google and has no password. Use "Forgot password" to create one.')
+    throw new AuthError('This account signs in with Google and has no password. Use "Forgot password" to create one.')
   }
 
   // Check the current password
   const isMatch = await bcrypt.compare(currentPassword, user.passwordHash)
-  if (!isMatch) throw new Error('Current password is incorrect')
+  if (!isMatch) throw new AuthError('Current password is incorrect')
 
-  if (currentPassword === newPassword) throw new Error('New password must be different from the current one')
+  if (currentPassword === newPassword) throw new AuthError('New password must be different from the current one')
 
   // Save the new password, hashed (never store the plain text)
   const passwordHash = await bcrypt.hash(newPassword, 10)
@@ -273,11 +272,11 @@ export const changePassword = async (userId: string, currentPassword: string, ne
  */
 export const requestEmailChange = async (userId: string, newEmail: string) => {
   const user = await prisma.user.findUnique({ where: { id: userId } })
-  if (!user) throw new Error('User not found')
-  if (user.email === newEmail) throw new Error('This is already your email')
+  if (!user) throw new AuthError('User not found')
+  if (user.email === newEmail) throw new AuthError('This is already your email')
 
   const taken = await prisma.user.findUnique({ where: { email: newEmail } })
-  if (taken) throw new Error('Email already in use')
+  if (taken) throw new AuthError('Email already in use')
 
   // Save the new email and its code together for 10 minutes
   const code = generateVerificationCode()
@@ -292,14 +291,14 @@ export const requestEmailChange = async (userId: string, newEmail: string) => {
  */
 export const verifyEmailChange = async (userId: string, code: string) => {
   const saved = await redis.get(`email-change:${userId}`)
-  if (!saved) throw new Error('Code expired or not requested. Please request a new one.')
+  if (!saved) throw new AuthError('Code expired or not requested. Please request a new one.')
 
   const { newEmail, code: savedCode } = JSON.parse(saved) as { newEmail: string; code: string }
-  if (code !== savedCode) throw new Error('Invalid verification code')
+  if (code !== savedCode) throw new AuthError('Invalid verification code')
 
   // Check again: someone may have signed up with this email in the last 10 minutes
   const taken = await prisma.user.findUnique({ where: { email: newEmail } })
-  if (taken) throw new Error('Email already in use')
+  if (taken) throw new AuthError('Email already in use')
 
   const user = await prisma.user.update({
     where: { id: userId },
@@ -334,9 +333,9 @@ const deletionDate = (requestedAt: Date) =>
  */
 export const requestAccountDeletion = async (userId: string, confirmEmail: string) => {
   const user = await prisma.user.findUnique({ where: { id: userId } })
-  if (!user) throw new Error('User not found')
-  if (user.email !== confirmEmail) throw new Error('The email you typed does not match your account')
-  if (user.deletionRequestedAt) throw new Error('Deletion has already been requested')
+  if (!user) throw new AuthError('User not found')
+  if (user.email !== confirmEmail) throw new AuthError('The email you typed does not match your account')
+  if (user.deletionRequestedAt) throw new AuthError('Deletion has already been requested')
     // no deletion while the user holds tickets for upcoming events
   const lastTicket = await prisma.ticket.findFirst({
     where: {
@@ -352,7 +351,7 @@ export const requestAccountDeletion = async (userId: string, confirmEmail: strin
     const date = lastTicket.event.startAt.toLocaleDateString('en-GB', {
       timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', year: 'numeric',
     })
-    throw new Error(`You have tickets for upcoming events. You can delete your account after your last event on ${date}.`)
+    throw new AuthError(`You have tickets for upcoming events. You can delete your account after your last event on ${date}.`)
   }
 
   const { deletionRequestedAt } = await prisma.user.update({
@@ -370,8 +369,8 @@ export const requestAccountDeletion = async (userId: string, confirmEmail: strin
  */
 export const cancelAccountDeletion = async (userId: string) => {
   const user = await prisma.user.findUnique({ where: { id: userId } })
-  if (!user) throw new Error('User not found')
-  if (!user.deletionRequestedAt) throw new Error('There is no deletion request to cancel')
+  if (!user) throw new AuthError('User not found')
+  if (!user.deletionRequestedAt) throw new AuthError('There is no deletion request to cancel')
 
   await prisma.user.update({ where: { id: userId }, data: { deletionRequestedAt: null } })
   return { message: 'Deletion request cancelled' }

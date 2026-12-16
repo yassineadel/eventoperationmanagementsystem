@@ -238,16 +238,6 @@
   white-space: nowrap;
 }
 
-.ad-soon {
-  margin-inline-start: auto;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.08);
-  font-size: 11px;
-  color: #8d93bf;
-  white-space: nowrap;
-}
-
 .ad-side-spacer {
   flex: 1;
 }

@@ -40,18 +40,6 @@ export function pcm16ToFloat(bytes: ArrayBuffer): Float32Array {
   return out
 }
 
-// Runs on the audio thread and hands each block of microphone samples to the page
-const micWorklet = `
-class HafletnaMic extends AudioWorkletProcessor {
-  process(inputs) {
-    const channel = inputs[0] && inputs[0][0]
-    if (channel) this.port.postMessage(channel.slice(0))
-    return true
-  }
-}
-registerProcessor('hafletna-mic', HafletnaMic)
-`
-
 export function voiceSupported() {
   return typeof window !== 'undefined' && !!navigator.mediaDevices?.getUserMedia && typeof AudioWorkletNode !== 'undefined' && typeof WebSocket !== 'undefined'
 }
@@ -68,11 +56,12 @@ export async function startMicrophone(onChunk: (pcm: ArrayBuffer) => void): Prom
     audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true },
   })
   const context = new AudioContext()
-  const moduleUrl = URL.createObjectURL(new Blob([micWorklet], { type: 'application/javascript' }))
   try {
-    await context.audioWorklet.addModule(moduleUrl)
-  } finally {
-    URL.revokeObjectURL(moduleUrl)
+    await context.audioWorklet.addModule('/hafletna-mic.js')
+  } catch (error) {
+    stream.getTracks().forEach(track => track.stop())
+    await context.close()
+    throw error
   }
   const source = context.createMediaStreamSource(stream)
   const node = new AudioWorkletNode(context, 'hafletna-mic')

@@ -1,26 +1,49 @@
 // Event picker: only events this staff member is assigned to (FR-APP-03).
-import { router } from 'expo-router';
+// The list is saved on the phone, so with no connection the last list is shown instead.
+import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { api, GateEvent, SignedOutError } from '@/api';
+import { api, GateEvent, NetworkError, SignedOutError } from '@/api';
+import { countQueued, getSavedEvents, saveEvents } from '@/lib/offlineStore';
 import { useSession } from '@/lib/session';
 import { colors } from '@/lib/theme';
 
 export default function EventsScreen() {
-  const { token, staff, selectEvent, signOut } = useSession();
+  const router = useRouter();
+  const { token, staff, selectEvent, signOut, resumeEvent, consumeResume } = useSession();
   const [events, setEvents] = useState<GateEvent[] | null>(null);
+  const [savedOnly, setSavedOnly] = useState(false); // showing the saved list because the server didn't answer
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0); // bumped by "Try again" to load the list again
+
+  // The app closed while an event was open: go straight back to scanning it, also offline
+  useEffect(() => {
+    if (resumeEvent) {
+      consumeResume();
+      router.push('/scan');
+    }
+  }, [resumeEvent, consumeResume, router]);
 
   useEffect(() => {
     if (!token) return; // signed out: the router is already going back to the login screen
     api
       .getAssignedEvents(token)
-      .then(setEvents)
-      .catch((e) => {
+      .then((list) => {
+        setEvents(list);
+        setSavedOnly(false);
+        saveEvents(list).catch(() => {});
+      })
+      .catch(async (e) => {
         // A sign-out has its own message on the login screen, so don't show it here too
-        if (!(e instanceof SignedOutError)) setError(e instanceof Error ? e.message : String(e));
+        if (e instanceof SignedOutError) return;
+        const saved = e instanceof NetworkError ? await getSavedEvents().catch(() => null) : null;
+        if (saved) {
+          setEvents(saved);
+          setSavedOnly(true);
+        } else {
+          setError(e instanceof Error ? e.message : String(e));
+        }
       });
   }, [token, attempt]);
 
@@ -36,13 +59,34 @@ export default function EventsScreen() {
   }
 
   // After sign-out the protected screens close and the login screen shows (see _layout.tsx)
+  // Scans not uploaded yet would be lost, so say so first
   async function logout() {
-    await signOut();
+    const queued = await countQueued().catch(() => 0);
+    if (queued === 0) {
+      await signOut();
+      return;
+    }
+    Alert.alert(
+      `${queued} scan${queued === 1 ? '' : 's'} not uploaded yet`,
+      'Connect to the internet and open an event so they upload first. Signing out now deletes them from this phone.',
+      [
+        { text: 'Stay signed in', style: 'cancel' },
+        { text: 'Delete and sign out', style: 'destructive', onPress: () => signOut({ dropQueued: true }) },
+      ],
+    );
   }
 
   return (
     <View style={styles.container}>
       <Text style={styles.hello}>Signed in as {staff?.fullName}</Text>
+      {savedOnly && (
+        <View style={styles.offline}>
+          <Text style={styles.offlineText}>Offline · showing the events saved on this phone</Text>
+          <Pressable onPress={retry} hitSlop={8}>
+            <Text style={styles.offlineRetry}>Retry</Text>
+          </Pressable>
+        </View>
+      )}
 
       {!events && !error && <ActivityIndicator color={colors.text} style={{ marginTop: 40 }} />}
       {error && (
@@ -78,6 +122,9 @@ export default function EventsScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.bg, padding: 16 },
   hello: { color: colors.muted, fontSize: 15, marginBottom: 16 },
+  offline: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderColor: colors.offline, borderWidth: 1, borderRadius: 12, padding: 12, marginBottom: 14 },
+  offlineText: { color: colors.offline, fontSize: 14, fontWeight: '700', flex: 1 },
+  offlineRetry: { color: colors.sky, fontSize: 14, fontWeight: '700', marginLeft: 12 },
   error: { color: colors.reject, fontSize: 16 },
   retry: { backgroundColor: colors.primary, borderRadius: 12, padding: 14, alignItems: 'center', marginTop: 12, marginBottom: 12 },
   retryText: { color: '#fff', fontSize: 16, fontWeight: '700' },

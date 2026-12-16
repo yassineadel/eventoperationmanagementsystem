@@ -158,5 +158,3 @@ export function createVoiceController(callbacks: VoiceCallbacks, deps: VoiceDeps
     },
   }
 }
-
-export type VoiceController = ReturnType<typeof createVoiceController>

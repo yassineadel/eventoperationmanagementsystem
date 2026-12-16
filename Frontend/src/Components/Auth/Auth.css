@@ -150,22 +150,6 @@
   color: var(--hf-seg-active-ink);
 }
 
-.hf-icon-btn {
-  width: 44px;
-  height: 44px;
-  border-radius: 999px;
-  border: 1px solid var(--hf-line);
-  background: var(--hf-seg-bg);
-  color: var(--hf-ink);
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-}
-
-.hf-icon-btn:hover {
-  background: var(--hf-hover);
-}
-
 .hf-center {
   flex: 1;
   display: flex;

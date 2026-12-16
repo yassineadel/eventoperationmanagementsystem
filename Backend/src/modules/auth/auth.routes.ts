@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import passport from 'passport'
-import jwt from 'jsonwebtoken'
+import { googleState } from './google-state'
+import { signWebsiteSession } from '../../utils/sessions'
 import { setAuthCookie } from '../../utils/cookie'
 import { env } from '../../config/env'
 import { validate } from '../../middleware/validate.middleware'
@@ -45,7 +46,10 @@ router.post('/forgot-password', emailLimiter, validate(forgotPasswordSchema), fo
 router.post('/reset-password', authLimiter, validate(resetPasswordSchema), resetPasswordHandler)
 router.post('/logout', logout)
 
-router.get('/google', passport.authenticate('google', { scope: ['profile', 'email'] }))
+const google = googleState(env.NODE_ENV === 'production')
+router.get('/google', (req, res, next) => {
+  passport.authenticate('google', { scope: ['profile', 'email'], state: google.issue(res) })(req, res, next)
+})
 router.get('/me', protect, me)
 router.patch('/me', protect, validate(updateProfileSchema), updateMe)
 router.post('/change-password', protect, authLimiter, validate(changePasswordSchema), changePasswordHandler)
@@ -56,16 +60,13 @@ router.post('/me/deletion', protect, authLimiter, validate(requestDeletionSchema
 router.delete('/me/deletion', protect, cancelDeletionHandler)
 router.get(
   '/google/callback',
+  google.verify,
   passport.authenticate('google', {
     session: false,
     failureRedirect: `${env.FRONTEND_URL}/login?error=blocked`,
   }),
   (req, res) => {
-    const user = req.user as any
-
-    const token = jwt.sign({ id: user.id, role: user.role }, env.JWT_SECRET, {
-      expiresIn: '7d',
-    })
+    const token = signWebsiteSession(req.user!, env.JWT_SECRET)
 
     setAuthCookie(res, token)
     res.redirect(`${env.FRONTEND_URL}/auth/callback`)

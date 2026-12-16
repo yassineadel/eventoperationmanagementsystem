@@ -50,11 +50,7 @@ export function daysBetween(from: string, to: string) {
 
 /* ----------------------------------------------------------------- clock */
 
-/**
- * The sample data is written around 19 October 2026, so while the console runs on it
- * "now" is pinned there and past/upcoming events stay put. Call `switchToRealClock()` once the
- * console reads live data.
- */
+// Keep the sample console clock aligned with its fixture dates.
 export const SAMPLE_NOW = '2026-10-19T12:00'
 
 let clock: () => string = () => SAMPLE_NOW
@@ -65,8 +61,4 @@ export function now() {
 
 export function setClock(next: () => string) {
   clock = next
-}
-
-export function switchToRealClock() {
-  clock = () => toWall(new Date().toISOString())!
 }
