@@ -1,4 +1,5 @@
 import prisma from '../../config/db'
+import type { Prisma } from '@prisma/client'
 import { providerFor, toMinorUnits } from '../payments/payments.service'
 import { sendRefundEmail } from './ticket-mail'
 import { TicketError } from './tickets.service'
@@ -13,8 +14,8 @@ export const SETTLEMENT_NOTICE = 'Refunds are settled to your original payment m
 
 const DAY = 86_400_000
 
-const loadTicket = (ticketId: string) =>
-  prisma.ticket.findUnique({
+const loadTicket = (ticketId: string, client: Prisma.TransactionClient) =>
+  client.ticket.findUnique({
     where: { id: ticketId },
     select: {
       id: true,
@@ -38,8 +39,8 @@ const loadTicket = (ticketId: string) =>
 /**
  * Whether the user may ask for a refund on this ticket, and exactly how much they would get (FR-MTK-08)
  */
-export const getRefundQuote = async (userId: string, ticketId: string) => {
-  const t = await loadTicket(ticketId)
+export const getRefundQuote = async (userId: string, ticketId: string, client: Prisma.TransactionClient = prisma) => {
+  const t = await loadTicket(ticketId, client)
   if (!t || t.holderId !== userId) throw new TicketError('Ticket not found', 404)
 
   const deadline = new Date(t.event.startAt.getTime() - REFUND_CUTOFF_DAYS * DAY)
@@ -71,7 +72,8 @@ export const requestRefund = async (userId: string, ticketId: string, reason?: s
     await guardTx(tx)
     // Lock the ticket so two parallel requests cannot both pass the "no refund yet" check
     await tx.$executeRaw`SELECT id FROM tickets WHERE id = ${ticketId}::uuid FOR UPDATE`
-    const quote = await getRefundQuote(userId, ticketId)
+    // Keep the eligibility read on the connection holding this ticket's row lock.
+    const quote = await getRefundQuote(userId, ticketId, tx)
     if (!quote.eligible) throw new TicketError(quote.reason!)
 
     return tx.refund.create({

@@ -1,5 +1,5 @@
 import bcrypt from 'bcrypt'
-import jwt from 'jsonwebtoken'
+import { signGateSession } from '../../utils/sessions'
 import { Prisma } from '@prisma/client'
 import prisma from '../../config/db'
 import { env } from '../../config/env'
@@ -30,7 +30,7 @@ export const login = async (username: string, password: string) => {
   }
 
   // 4. Make the token. typ: 'gate' marks it as a staff token, not a website-user token.
-  const token = jwt.sign({ typ: 'gate', staffId: staff.id }, env.JWT_SECRET, { expiresIn: '14h' })
+  const token = signGateSession(staff.id, env.JWT_SECRET)
 
   // 5. Send back the token and some basic info. Never send the password hash.
   return {

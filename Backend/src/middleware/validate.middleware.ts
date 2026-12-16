@@ -12,11 +12,12 @@ export const validate =
     const result = schema.safeParse(req.body)
 
     if (!result.success) {
+      res.locals.rejectReason = 'field_validation'
       res.status(400).json({
         message: 'Validation failed',
         errors: result.error.issues.map((issue) => ({
           field: issue.path.join('.'),
-          message: issue.message,
+          message: issue.code === 'unrecognized_keys' ? 'Unexpected fields' : issue.message,
         })),
       })
       return

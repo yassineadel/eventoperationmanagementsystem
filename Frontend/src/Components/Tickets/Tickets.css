@@ -131,16 +131,6 @@
 .tickets-history li { position: relative; display: flex; justify-content: space-between; gap: 15px; padding-block: 15px; padding-inline-start: 23px; border-inline-start: 1px solid var(--home-line); font-size: 11px; }
 .tickets-history li::before { content: ''; position: absolute; inset-inline-start: -4px; top: 20px; width: 7px; height: 7px; background: var(--home-purple); border-radius: 50%; }
 .tickets-history time { color: var(--home-muted); font-size: 10px; }
-.tickets-event-summary { padding: 0; overflow: hidden; position: sticky; top: 100px; }
-.tickets-summary-photo { position: relative; height: 150px; }
-.tickets-summary-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.tickets-summary-photo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent, #17123a99); }
-.tickets-summary-photo > span { position: absolute; inset-inline-start: 24px; bottom: 17px; z-index: 1; color: white; font-size: 10px; }
-.tickets-summary-content { padding: 24px; }
-.tickets-summary-content h2 { font-size: 31px; margin-top: 16px; line-height: 1.15; }
-.tickets-summary-content .tickets-facts { gap: 19px 13px; }
-.tickets-summary-content .tickets-facts dd { font-size: 11px; }
-.tickets-perforation { height: 1px; border-top: 1px dashed var(--home-line); margin-block: 24px; }
 
 /* Focused transfer and refund flows share a calm, reviewable form language. */
 .tickets-field { display: grid; gap: 8px; margin-block: 20px; }
@@ -192,13 +182,12 @@
 }
 @media (max-width: 800px) {
   .tickets-confirm-layout, .tickets-action-layout, .tickets-detail-layout { grid-template-columns: minmax(0,1fr); }
-  .tickets-pass, .tickets-event-summary { position: static; }
+  .tickets-pass { position: static; }
   .tickets-pass { max-width: 480px; width: 100%; margin-inline: auto; }
   .tickets-detail-layout > .tickets-pass { order: -1; }
   .tickets-confirm-hero { grid-template-columns: minmax(0,1fr); }
   .tickets-reference-ribbon { min-height: 0; border-inline-start: 0; border-top: 1px dashed var(--home-line); padding: 22px 0 0; }
   .tickets-wallet-intro { align-items: flex-start; flex-direction: column; }
-  .tickets-summary-photo { height: 200px; }
 }
 @media (max-width: 540px) {
   .tickets-page { padding-block: 15px 42px; }
@@ -219,7 +208,7 @@
   .tickets-tabs { gap: 25px; margin-bottom: 22px; }
   .tickets-notice { padding: 15px; gap: 10px; }
   .tickets-notice > svg { width: 20px; }
-  .tickets-detail-banner, .tickets-event-summary { padding: 0; }
+  .tickets-detail-banner { padding: 0; }
   .tickets-detail-banner { grid-template-columns: minmax(0,1fr); }
   .tickets-detail-banner > div { padding: 23px 19px; }
   .tickets-detail-banner img { height: 160px; }
@@ -237,7 +226,6 @@
   .tickets-quote > div { gap: 14px; }
   .tickets-quote dd { max-width: 58%; }
   .tickets-empty { padding-block: 42px; }
-  .tickets-summary-content { padding: 22px; }
   .tickets-pass-head, .tickets-pass-body { padding: 23px; }
 }
 @media (prefers-reduced-motion: reduce) {

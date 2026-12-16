@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express'
-import jwt from 'jsonwebtoken'
+import type {} from 'passport'
+import { sessionToken, verifySession } from '../utils/sessions'
 import redis from '../config/redis'
 import { env } from '../config/env'
 import prisma from '../config/db'
@@ -31,24 +32,24 @@ type Authentication = { user: AuthUser } | { status: 401 | 403; message: string 
  */
 const authenticate = async (token: string): Promise<Authentication> => {
   try {
-    const decoded = jwt.verify(token, JWT_SECRET) as AuthUser
+    const id = verifySession(token, JWT_SECRET, 'web')
     const [isBlacklisted, account] = await Promise.all([
       redis.get(`blacklist:${token}`),
       // The account may have been deleted (anonymised) after this token was made
-      prisma.user.findUnique({ where: { id: decoded.id }, select: { email: true, role: true, isBlocked: true } }),
+      prisma.user.findUnique({ where: { id }, select: { email: true, role: true, isBlocked: true } }),
     ])
     if (isBlacklisted) return { status: 401, message: 'Token is no longer valid. Please login again.' }
     if (!account || account.email.endsWith(DELETED_EMAIL_DOMAIN)) return { status: 401, message: 'This account no longer exists.' }
     // An administrator can block an account at any time: that applies at once, not at the next login
     if (account.isBlocked) return { status: 403, message: 'This account has been blocked. Please contact support.' }
     // The role is read from the database so an admin promotion or demotion applies at once
-    return { user: { ...decoded, role: account.role } }
+    return { user: { id, role: account.role } }
   } catch {
     return { status: 401, message: 'Invalid or expired token.' }
   }
 }
 
-const tokenOf = (req: Request): string | undefined => req.cookies?.token || req.headers.authorization?.split(' ')[1]
+const tokenOf = (req: Request) => sessionToken(req.cookies?.token, req.headers.authorization)
 
 /**
  * Middleware to protect routes: the user must be logged in
@@ -87,7 +88,7 @@ export const identifyUser = async (req: Request, _res: Response, next: NextFunct
  */
 export const restrictTo = (...roles: string[]) => {
   return (req: Request, res: Response, next: NextFunction): void => {
-    if (!req.user || !roles.includes((req.user as any).role)) {
+    if (!req.user || !roles.includes(req.user.role)) {
       res.status(403).json({ message: 'You do not have permission to perform this action.' })
       return
     }

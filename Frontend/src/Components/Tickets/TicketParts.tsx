@@ -1,8 +1,7 @@
 import { useEffect, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { usePreferences } from '../Auth/preferences'
-import { bookingMoney, bookingNumber } from '../Booking/strings'
-import { formatDate } from '../Homepage/discovery'
+import { bookingNumber } from '../Booking/strings'
 import Icon from '../Homepage/components/Icon'
 import { useTickets } from './ticketsContext'
 import { ticketIsPast, type SampleTicket } from './ticketsModel'
@@ -41,12 +40,6 @@ export function TicketMeta({ ticket }: { ticket: SampleTicket }) {
   const { lang } = usePreferences()
   const t = ticketsStrings[lang]
   return <dl className="tickets-facts"><div><dt>{t.attendee}</dt><dd><bdi>{ticket.attendeeName || t.sampleNames}</bdi></dd></div><div><dt>{t.category}</dt><dd>{ticket.categoryName[lang]}</dd></div>{ticket.seat ? <><div><dt>{t.row}</dt><dd><bdi>{ticket.seat.row}</bdi></dd></div><div><dt>{t.seat}</dt><dd>{bookingNumber(ticket.seat.number, lang)}</dd></div></> : <div><dt>{t.section}</dt><dd>{t.standing}</dd></div>}</dl>
-}
-
-export function TicketEventSummary({ ticket }: { ticket: SampleTicket }) {
-  const { lang } = usePreferences()
-  const t = ticketsStrings[lang]
-  return <aside className="tickets-event-summary tickets-panel"><div className="tickets-summary-photo"><img src={ticket.event.image} alt="" width="640" height="360" /><span>{t.sampleFlow}</span></div><div className="tickets-summary-content"><TicketStatus ticket={ticket} /><h2>{ticket.event.title[lang]}</h2><p className="tickets-icon-line"><Icon name="calendar" size={16} /><time dateTime={ticket.event.date}>{formatDate(ticket.event.date, lang, true)}</time></p><p className="tickets-icon-line"><Icon name="pin" size={16} />{ticket.event.venue[lang]}</p><div className="tickets-perforation" aria-hidden="true" /><TicketMeta ticket={ticket} /><dl className="tickets-quote"><div><dt>{t.price}</dt><dd>{bookingMoney(ticket.price, lang)}</dd></div><div><dt>{t.fee}</dt><dd>{bookingMoney(ticket.serviceFee, lang)}</dd></div><div className="tickets-quote-total"><dt>{t.total}</dt><dd>{bookingMoney(ticket.paidTotal, lang)}</dd></div></dl><Link className="home-text-link" to={`/my-tickets/${encodeURIComponent(ticket.id)}`}>{t.viewTicket}<Icon name="arrow" size={16} /></Link></div></aside>
 }
 
 export function WalletTicketCard({ ticket, live = false }: { ticket: SampleTicket; live?: boolean }) {

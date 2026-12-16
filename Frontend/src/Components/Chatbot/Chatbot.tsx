@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { usePreferences } from '../Auth/preferences'
 import { createChatSession, chatInputLimit } from './chatSession'
 import { assistantChatReply } from './assistantApi'
+import { localChatLinks } from './localChatLinks'
 import { chatStrings } from './strings'
 import type { ChatSend } from './types'
 import { voiceSupported } from './voiceAudio'
@@ -172,7 +173,7 @@ export default function Chatbot({ sendMessage = assistantChatReply, defaultOpen 
           {snapshot.messages.map((message) => <div className={`chat-message is-${message.role}`} key={message.id}>
             <span className="chat-message-label">{message.role === 'user' ? t.you : t.assistant}</span>
             <div className="chat-bubble" dir="auto">{message.text}
-              {!!message.links?.length && <div className="chat-links">{message.links.map((link) => <Link to={link.to} key={link.to} onClick={close}>{link.label}<ChatIcon name="arrow" /></Link>)}</div>}
+              {!!message.links?.length && <div className="chat-links">{localChatLinks(message.links).map((link) => <Link to={link.to} key={link.to} onClick={close}>{link.label}<ChatIcon name="arrow" /></Link>)}</div>}
             </div>
           </div>)}
         </div>

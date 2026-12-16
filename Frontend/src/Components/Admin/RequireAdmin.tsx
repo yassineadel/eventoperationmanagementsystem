@@ -17,7 +17,7 @@ const page = (dark: boolean) => ({
   fontFamily: 'system-ui, sans-serif',
 })
 const box = { maxWidth: 440, textAlign: 'center' as const, display: 'grid', gap: 12 }
-const button = (_dark: boolean) => ({
+const button: React.CSSProperties = {
   justifySelf: 'center',
   padding: '10px 18px',
   borderRadius: 7,
@@ -27,7 +27,7 @@ const button = (_dark: boolean) => ({
   font: '700 15px system-ui, sans-serif',
   textDecoration: 'none',
   cursor: 'pointer',
-})
+}
 
 function Gate({ title, text, action }: { title: string; text?: string; action?: (style: React.CSSProperties) => ReactNode }) {
   const { lang, theme } = usePreferences()
@@ -39,7 +39,7 @@ function Gate({ title, text, action }: { title: string; text?: string; action?: 
           {title}
         </h1>
         {text && <p style={{ margin: 0, lineHeight: 1.55, color: dark ? '#c1bdd3' : '#5b6478' }}>{text}</p>}
-        {action?.(button(dark))}
+        {action?.(button)}
       </div>
     </main>
   )

@@ -34,7 +34,9 @@ const inflight = new Map<string, Promise<Entry>>()
 let generation = 0
 
 const build = (data: unknown, ttlMs: number): Entry => {
-  const body = Buffer.from(JSON.stringify(data))
+  // These bytes bypass res.json(), so preserve the API's JSON escaping here too.
+  const body = Buffer.from(JSON.stringify(data)
+    .replace(/</g, '\\u003c').replace(/>/g, '\\u003e').replace(/&/g, '\\u0026'))
   const now = Date.now()
   return {
     body,
@@ -73,7 +75,7 @@ const send = (req: Request, res: Response, entry: Entry) => {
   const seconds = Math.max(1, Math.round(entry.ttlMs / 1000))
   res.setHeader('Content-Type', 'application/json; charset=utf-8')
   res.setHeader('ETag', entry.etag)
-  res.setHeader('Vary', 'Accept-Encoding')
+  res.vary('Accept-Encoding')
   // Browsers revalidate every time (a cheap 304 thanks to the ETag); a CDN may keep it for the TTL
   res.setHeader('Cache-Control', `public, max-age=0, s-maxage=${seconds}, stale-while-revalidate=30`)
 
@@ -99,7 +101,7 @@ export const sendCachedJson = async (req: Request, res: Response, key: string, t
   if (hit && now < hit.freshUntil) entry = hit
   else if (hit && now < hit.staleUntil) {
     entry = hit
-    refresh(key, ttlMs, load).catch((error) => console.error(`Public cache refresh failed for ${key}:`, error))
+    refresh(key, ttlMs, load).catch(() => console.error('Public cache refresh failed'))
   } else entry = await refresh(key, ttlMs, load)
   send(req, res, entry)
 }
@@ -110,6 +112,3 @@ export const clearPublicCache = () => {
   entries.clear()
   inflight.clear()
 }
-
-/** For tests and diagnostics. */
-export const publicCacheSize = () => entries.size

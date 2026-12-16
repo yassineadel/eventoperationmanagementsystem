@@ -31,6 +31,7 @@ let BookingContext
 let TicketSelection
 let Cart
 let Checkout
+let registerLiveCatalogue
 let PolicyDialog
 let TicketsContext
 let Confirmation
@@ -43,6 +44,19 @@ let PaymentMethods
 let EventsClientContext
 let DetailContent
 let HeroSection, EventHub, VenueDiscovery
+
+test('security: event titles and descriptions render as text in both languages', () => {
+  const name = 'Music <Hall> & Friends'
+  const description = 'Welcome <Guest> & Family'
+  const mapped = mapEventDetail(apiDetail({ name, description }))
+  for (const lang of ['en', 'ar']) {
+    const html = renderToStaticMarkup(h(PreferencesContext.Provider, { value: { lang, theme: 'light', setLang() {}, setTheme() {} } },
+      h(SavedEventsProvider, { storage: { getItem() { return null }, setItem() {} } }, h(MemoryRouter, null, h(DetailContent, mapped)))))
+    assert.match(html, /Music &lt;Hall&gt; &amp; Friends/)
+    assert.match(html, /Welcome &lt;Guest&gt; &amp; Family/)
+    assert.doesNotMatch(html, /<Hall>|<Guest>/)
+  }
+})
 
 before(async () => {
   server = await createServer({ cacheDir: 'node_modules/.vite-tests/discovery-render', server: { middlewareMode: true, hmr: false, watch: null }, appType: 'custom' })
@@ -66,6 +80,7 @@ before(async () => {
   BookingContext = (await server.ssrLoadModule('/src/Components/Booking/bookingContext.ts')).BookingContext
   TicketSelection = (await server.ssrLoadModule('/src/Components/Booking/TicketSelection.tsx')).default
   Cart = (await server.ssrLoadModule('/src/Components/Booking/Cart.tsx')).default
+  registerLiveCatalogue = (await server.ssrLoadModule('/src/Components/Booking/catalogue.ts')).registerLiveCatalogue
   Checkout = (await server.ssrLoadModule('/src/Components/Booking/Checkout.tsx')).default
   PolicyDialog = (await server.ssrLoadModule('/src/Components/Booking/PolicyDialog.tsx')).default
   TicketsContext = (await server.ssrLoadModule('/src/Components/Tickets/ticketsContext.ts')).TicketsContext
@@ -81,13 +96,16 @@ before(async () => {
 })
 after(async () => { await server?.close() })
 
+// Keep sample-event clocks before the fixed autumn 2026 events, regardless of test date.
+const sampleNow = Date.parse('2026-10-20T12:00:00Z')
+
 function render(path, lang = 'en', theme = 'light', savedIds = [], sessionState = { status: 'guest', user: null }, booking = {}, wallet = {}) {
   const value = { lang, theme, setLang() {}, setTheme() {} }
   let savedValue = JSON.stringify(savedIds)
   const storage = { getItem: () => savedValue, setItem: (_key, value) => { savedValue = value } }
   const session = { ...sessionState, acceptUser() {}, updateUser() {}, async refresh() {}, async signOut() {} }
-  const bookingValue = { state: booking.state ?? emptyBooking(), now: booking.now ?? Date.now(), names: booking.names ?? {}, storageAvailable: true, restoration: booking.restoration ?? 'ready', retryRestore() {}, act() {}, setAttendee() {} }
-  const ticketsValue = { state: wallet.state ?? createSampleWallet(), now: wallet.now ?? Date.parse('2026-10-20T12:00:00Z'), storageAvailable: wallet.storageAvailable ?? true, completeOrder() {}, transferTicket() {}, requestRefund() {}, resendTicket() {}, resetSamples() {} }
+  const bookingValue = { state: booking.state ?? emptyBooking(), now: booking.now ?? sampleNow, names: booking.names ?? {}, storageAvailable: true, restoration: booking.restoration ?? 'ready', retryRestore() {}, act() {}, setAttendee() {} }
+  const ticketsValue = { state: wallet.state ?? createSampleWallet(), now: wallet.now ?? Date.parse('2026-10-20T12:00:00Z'), storageAvailable: wallet.storageAvailable ?? true, transferTicket() {}, requestRefund() {}, resendTicket() {}, resetSamples() {} }
   return renderToStaticMarkup(h(EventsClientContext.Provider, { value: null }, h(PreferencesContext.Provider, { value },
     h(SessionContext.Provider, { value: session }, h(SavedEventsProvider, { storage }, h(BookingContext.Provider, { value: bookingValue }, h(TicketsContext.Provider, { value: ticketsValue }, h(MemoryRouter, { initialEntries: [path] }, h(Routes, null,
       h(Route, { path: '/', element: h(Homepage) }),
@@ -533,7 +551,7 @@ test('sold-out and cancelled detail pages explain their status beside the disabl
 })
 
 function activeBooking(names = true) {
-  const now = Date.now()
+  const now = sampleNow
   const items = [{ key: 'middle-1', categoryId: 'middle' }, { key: 'front-1', categoryId: 'front' }]
   const state = transitionBooking(emptyBooking(), { type: 'select', eventId: 'cairo-after-dark', items }, now).state
   return { state, now, names: names ? { 'middle-1': 'Youssef Hassan', 'front-1': 'يوسف حسن' } : {} }
@@ -574,22 +592,39 @@ test('cart renders attendee inputs, separate fees, remove controls and an access
   }
 })
 
-test('paid checkout offers sample payment methods, collapsed outcomes, and policy review in both languages and themes', () => {
+// Register a synthetic API event in the same Vite module instance as Checkout.
+// No network, payment configuration or third-party credentials are involved.
+const buyer = { status: 'authenticated', user: { id: 'member-1', fullName: 'Account Holder', role: 'USER' } }
+function apiBooking(names = true, free = false) {
+  const booking = activeBooking(names)
+  const event = mapEventDetail(apiDetail()).event
+  event.id = free ? '00000000-0000-4000-8000-000000000022' : '00000000-0000-4000-8000-000000000021'
+  const categories = ['middle', 'front'].map(id => ({ id, name: id, price: free ? 0 : 50, capacity: 10, available: 8 }))
+  registerLiveCatalogue(event, { categories }, {}, [])
+  booking.state.eventId = event.id
+  return booking
+}
+
+test('security: sample carts cannot submit payments or reach checkout via a preview link', () => {
+  for (const path of ['/checkout', '/checkout?preview=1']) {
+    const html = render(path, 'en', 'light', [], buyer, activeBooking())
+    assert.match(html, /booking-empty/)
+    assert.doesNotMatch(html, /booking-payment-panel|booking-policy-accept|sample-payment-method|sample-payment-outcome/)
+  }
+})
+
+test('signed-in checkout validates names and waits for the provider before offering payment methods', () => {
   for (const lang of ['en', 'ar']) for (const theme of ['light', 'dark']) {
-    const missing = render('/checkout', lang, theme, [], undefined, activeBooking(false))
-    assert.ok(missing.includes(lang === 'ar' ? 'أسماء الحاضرين غير مكتملة' : 'Missing attendee names'))
-    assert.match(missing, /href="\/cart"/)
+    const missing = render('/checkout', lang, theme, [], buyer, apiBooking(false))
+    assert.match(missing, /booking-missing-names/)
+    assert.ok(missing.includes('href="/cart"'))
     assert.doesNotMatch(missing, /name="sample-payment-outcome"/)
-    const html = render('/checkout?preview=1', lang, theme, [], undefined, activeBooking())
-    assert.equal((html.match(/name="sample-payment-method"/g) ?? []).length, 3)
-    for (const method of ['card', 'wallet', 'bank-transfer']) assert.ok(html.includes(`value="${method}"`))
-    assert.equal((html.match(/name="sample-payment-outcome"/g) ?? []).length, 3)
-    assert.match(html, /<details class="booking-simulation-controls">/)
+    const html = render('/checkout', lang, theme, [], buyer, apiBooking())
+    assert.match(html, /booking-payment-panel/)
+    assert.doesNotMatch(html, /sample-payment-method|sample-payment-outcome|booking-simulation-controls/)
     assert.match(html, /id="booking-read-policies"[^>]*aria-haspopup="dialog"/)
     assert.match(html, /id="booking-policy-accept"[^>]*disabled=""/)
     assert.doesNotMatch(html, /type="password"|name="card|name="cvv|type="email"/)
-    assert.ok(html.includes(lang === 'ar' ? 'لن تُحصّل أي أموال' : 'no payment is taken'))
-    assert.ok(html.includes(lang === 'ar' ? 'إتمام الحجز التجريبي' : 'Complete sample checkout'))
   }
 })
 
@@ -610,11 +645,9 @@ test('each method renders its selected sample fixture without accepting financia
 
 test('free checkout skips payment methods and payment failure controls', () => {
   for (const lang of ['en', 'ar']) for (const theme of ['light', 'dark']) {
-    const now = Date.parse('2026-10-20T12:00:00Z')
-    const state = transitionBooking(emptyBooking(), { type: 'select', eventId: 'coastal-weekender', items: [{ key: 'middle-1', categoryId: 'middle' }] }, now).state
-    const html = render('/checkout', lang, theme, [], undefined, { state, now, names: { 'middle-1': 'Sample Guest' } })
+    const html = render('/checkout', lang, theme, [], buyer, apiBooking(true, true))
     assert.ok(html.includes(lang === 'ar' ? 'لا يلزم الدفع' : 'No payment required'))
-    assert.ok(html.includes(lang === 'ar' ? 'تأكيد الحجز التجريبي المجاني' : 'Confirm free sample booking'))
+    assert.match(html, /booking-free-payment/)
     assert.doesNotMatch(html, /name="sample-payment-method"|name="sample-payment-outcome"/)
   }
 })
@@ -630,7 +663,7 @@ test('signed-in account name fills only the first cart ticket in English and Ara
   for (const lang of ['en', 'ar']) for (const theme of ['light', 'dark']) {
     const fullName = lang === 'ar' ? 'يوسف خالد' : 'Youssef Khaled'
     const session = { status: 'authenticated', user: { id: 'member-1', fullName, email: 'member@example.com', role: 'USER', phone: '', emailVerified: true } }
-    const booking = activeBooking(false)
+    const booking = apiBooking(false)
     const html = render('/cart', lang, theme, [], session, booking)
     assert.equal(html.match(/id="attendee-0"[^>]*value="([^"]*)"/)?.[1], fullName)
     assert.equal(html.match(/id="attendee-1"[^>]*value="([^"]*)"/)?.[1], '')
@@ -639,7 +672,7 @@ test('signed-in account name fills only the first cart ticket in English and Ara
     booking.state = { ...booking.state, items: booking.state.items.slice(0, 1) }
     const checkout = render('/checkout', lang, theme, [], session, booking)
     assert.ok(checkout.includes(`<span class="booking-review-name"><bdi>${fullName}</bdi></span>`))
-    assert.match(checkout, /name="sample-payment-outcome"/)
+    assert.match(checkout, /booking-payment-panel/)
     assert.doesNotMatch(checkout, /booking-missing-names/)
     assert.deepEqual(booking.names, {}, 'account name is derived without mutating the memory-only names')
   }
@@ -647,7 +680,7 @@ test('signed-in account name fills only the first cart ticket in English and Ara
 
 test('cart and checkout preserve guest-name edits and require correction after the default is explicitly cleared', () => {
   const session = { status: 'authenticated', user: { id: 'member-1', fullName: 'Account Holder', email: 'member@example.com', role: 'USER', phone: '', emailVerified: true } }
-  const booking = activeBooking(false)
+  const booking = apiBooking(false)
   booking.names = { 'middle-1': 'First Guest', 'front-1': 'Second Guest' }
   const cart = render('/cart', 'en', 'dark', [], session, booking)
   assert.equal(cart.match(/id="attendee-0"[^>]*value="([^"]*)"/)?.[1], 'First Guest')

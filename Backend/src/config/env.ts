@@ -5,7 +5,7 @@ const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(3000),
   FRONTEND_URL: z.url().default('http://localhost:5173'),
-  // App connection. On Supabase: the Transaction pooler (port 6543) with pgbouncer=true.
+  // App connection. See .env.example for Supabase session pool sizing.
   DATABASE_URL: z.url(),
   // Not used by the app itself; the Prisma CLI uses it for migrations (directUrl in schema.prisma).
   // Checked here so a missing value gives a clear message at start-up.
@@ -31,9 +31,8 @@ const envSchema = z.object({
   STRIPE_PUBLISHABLE_KEY: z.string().startsWith('pk_').optional(),
   // Chatbot (Google Gemini). Optional: without a key the backend still starts and the
   // assistant reports itself unavailable, so teammates who don't work on it need no key.
-  // Event posters (Cloudinary). Admins upload straight from the browser with a signature from
-  // POST /api/uploads/event-poster-signature; the secret never leaves the server. Leave them empty to
-  // turn uploads off (admins can still paste a link). Empty lines count as not set.
+  // The API validates and re-encodes posters before sending them to Cloudinary.
+  // Empty credentials disable uploads. Admins can still paste a link.
   CLOUDINARY_CLOUD_NAME: z.string().optional().transform((v) => v?.trim() || undefined),
   CLOUDINARY_API_KEY: z.string().optional().transform((v) => v?.trim() || undefined),
   CLOUDINARY_API_SECRET: z.string().optional().transform((v) => v?.trim() || undefined),
@@ -53,6 +52,13 @@ const envSchema = z.object({
   // database, not 429s. Ignored in production (see rateLimit.middleware.ts).
   // Only the exact word "true" turns it on; unset or empty lines count as off.
   PERF_TEST: z.string().optional().transform((value) => value?.trim() === 'true'),
+}).superRefine((settings, ctx) => {
+  if (settings.NODE_ENV !== 'production') return
+  for (const key of ['FRONTEND_URL', 'GOOGLE_CALLBACK_URL'] as const) {
+    if (!settings[key].startsWith('https://')) {
+      ctx.addIssue({ code: 'custom', path: [key], message: 'Production requires HTTPS' })
+    }
+  }
 }).refine(
   (e) => e.PAYMENT_PROVIDER !== 'stripe' || (e.STRIPE_SECRET_KEY && e.STRIPE_WEBHOOK_SECRET),
   { message: 'PAYMENT_PROVIDER=stripe needs STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET', path: ['PAYMENT_PROVIDER'] },

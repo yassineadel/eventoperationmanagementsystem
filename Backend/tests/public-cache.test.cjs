@@ -8,6 +8,7 @@ const fakeReq = (headers = {}) => ({ headers })
 const fakeRes = () => {
   const res = { statusCode: 0, headers: {}, body: null }
   res.setHeader = (k, v) => { res.headers[k.toLowerCase()] = v }
+  res.vary = field => { res.headers.vary = [res.headers.vary, field].filter(Boolean).join(', ') }
   res.status = (code) => { res.statusCode = code; return res }
   res.end = (body) => { res.body = body ?? null; return res }
   return res
@@ -16,6 +17,16 @@ const json = (res) => JSON.parse((res.headers['content-encoding'] === 'gzip' ? g
 const tick = () => new Promise((r) => setImmediate(r))
 
 beforeEach(() => clearPublicCache())
+
+test('cached JSON keeps escaping and existing Vary fields', async () => {
+  const res = fakeRes()
+  res.vary('Origin')
+  const event = { name: 'Music <Hall> & Friends' }
+  await sendCachedJson(fakeReq(), res, 'event', 1000, async () => event)
+  assert.doesNotMatch(res.body.toString(), /[<>&]/)
+  assert.deepEqual(json(res), event)
+  assert.equal(res.headers.vary, 'Origin, Accept-Encoding')
+})
 
 test('visitors arriving together share one load (single flight)', async () => {
   let loads = 0

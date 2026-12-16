@@ -311,9 +311,6 @@ const syncPlatform = async (options: IndexOptions): Promise<IndexResult> => {
 /** Brings one event's chunks up to date (or removes them if it is no longer on sale) */
 export const indexEvent = (eventId: string, options: IndexOptions = {}) => oneAtATime(() => syncEvent(eventId, options))
 
-/** Brings the platform rules up to date */
-export const indexPlatformRules = (options: IndexOptions = {}) => oneAtATime(() => syncPlatform(options))
-
 /**
  * Full sync: platform rules, every searchable event, and removal of chunks whose event is gone,
  * cancelled or finished. Events are synced one by one, so one failure does not stop the rest.

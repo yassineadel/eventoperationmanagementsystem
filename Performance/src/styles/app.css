@@ -212,7 +212,6 @@ code { font: 13px ui-monospace, Consolas, monospace; background: var(--mist-2); 
 .chart-tip i, .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
 .legend { display: flex; flex-wrap: wrap; gap: 16px; margin-top: 8px; font-size: 12.5px; font-weight: 600; color: var(--text); }
 .swatch-bars { background: rgba(143, 176, 255, 0.55); }
-.sparkline { width: 96px; height: 26px; }
 .chart-waiting { min-height: 260px; display: grid; place-content: center; justify-items: center; gap: 6px; text-align: center; border-radius: 18px; background: linear-gradient(160deg, #f7f9ff, #edf2ff); }
 .chart-waiting p { max-width: 360px; margin: 0; font-size: 14px; color: var(--text); }
 

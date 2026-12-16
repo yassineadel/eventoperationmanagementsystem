@@ -54,7 +54,6 @@ function SelectionContent({ event, onSeatsTaken }: { event: Event; onSeatsTaken?
       if (key) select([...items, { key, categoryId }])
     }
   }
-    // Real events: reserve the chosen tickets on the server, then go to the cart
   // Real events: reserve the chosen tickets on the server, then go to the cart
   async function reserve() {
     setReserving(true)
@@ -120,7 +119,7 @@ function SelectionContent({ event, onSeatsTaken }: { event: Event; onSeatsTaken?
         {!items.length ? <button className="home-button booking-full-button" disabled>{t.continueCart}</button>
           : isLiveEvent(event.id) && session.status === 'guest' ? <Link className="home-button booking-full-button" to={`/login?returnTo=${encodeURIComponent(`/events/${event.id}/tickets`)}`}>{t.signInToBuy}<Icon name="arrow" size={18} /></Link>
           : isLiveEvent(event.id) ? <button className="home-button booking-full-button" type="button" disabled={reserving} onClick={reserve}>{reserving ? t.reserving : t.continueCart}<Icon name="arrow" size={18} /></button>
-          : <Link className="home-button booking-full-button" to="/cart">{t.continueCart}<Icon name="arrow" size={18} /></Link>}
+          : <button className="home-button booking-full-button" disabled>{t.sampleNotOnSale}</button>}
       </OrderSummary>
     </div>
   </BookingShell>

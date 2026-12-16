@@ -8,8 +8,7 @@ import { useStrings } from '../Auth/preferences'
 
 type IncomingState = { email?: string } | null
 
-// The backend answers "No account found with this email" for unknown addresses.
-// We treat that exactly like success so the page never reveals who has an account.
+// Older API versions returned a separate message for unknown addresses.
 async function requestResetCode(email: string) {
   try {
     await authApi.forgotPassword(email)

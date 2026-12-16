@@ -1,6 +1,5 @@
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { lazy, Suspense } from 'react';
-import './App.css'
 import Homepage from './Components/Homepage/Homepage';
 import PreferencesProvider from './Components/Auth/PreferencesProvider';
 import Login from './Components/LoginPage/Login'

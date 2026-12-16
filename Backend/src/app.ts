@@ -1,5 +1,6 @@
 import express from 'express'
 import helmet from 'helmet'
+import { apiInput, apiPrivacy, browserWrites, safeError, securityEvents } from './middleware/httpSecurity'
 import cors from 'cors'
 import cookieParser from 'cookie-parser'
 import passport from 'passport'
@@ -21,35 +22,39 @@ import uploadRoutes from './modules/uploads/uploads.routes'
 import { clearPublicCache } from './utils/publicCache'
 
 const app = express()
+app.set('json escape', true)
 
 // Behind a proxy (Railway, Render, nginx) so rate limiting sees the real client IP
 app.set('trust proxy', 1)
 
 // Security headers
 app.use(helmet())
+app.use('/api', apiPrivacy, securityEvents)
 
 // Allow only our own frontend to call this API from a browser
 app.use(
   cors({
-    origin: env.FRONTEND_URL,
+    origin: new URL(env.FRONTEND_URL).origin,
     credentials: true,
   })
 )
 
-// Stripe webhooks are verified against the exact bytes sent, so keep that body raw
-app.use('/api/payments/stripe/webhook', express.raw({ type: 'application/json', limit: '1mb' }))
-
-// Parse JSON, with a size cap so nobody can send a 500MB body
-app.use(express.json({ limit: '10kb' }))
-app.use(cookieParser())
-
 // General limit for everything except gate scans: scanners at one venue often share one IP,
 // so scans have their own per-staff limit instead (scanLimiter in gate.routes.ts)
 app.use((req, res, next) => (req.path === '/api/gate/scan' ? next() : generalLimiter(req, res, next)))
-app.use(passport.initialize())
+app.use(cookieParser())
+app.use('/api', browserWrites(env.FRONTEND_URL))
 
-app.get('/health', (req, res) => {
-  res.json({ status: 'ok', environment: env.NODE_ENV })
+app.use(passport.initialize())
+app.use('/api/uploads', uploadRoutes)
+
+// Keep the signed Stripe webhook bytes intact. Apply the smaller limit elsewhere.
+app.use('/api/payments/stripe/webhook', express.raw({ type: 'application/json', limit: '1mb' }))
+app.use(express.json({ limit: '10kb' }))
+app.use('/api', apiInput)
+
+app.get('/health', (_req, res) => {
+  res.json({ status: 'ok' })
 })
 
 // Public pages are cached in memory (utils/publicCache.ts). Any successful write that can change
@@ -76,11 +81,12 @@ app.use('/api/refunds', refundRoutes)
 app.use('/api/gate', gateRoutes)
 app.use('/api/admin', adminRoutes)
 app.use('/api/assistant', assistantRoutes)
-app.use('/api/uploads', uploadRoutes)
 
 // Unknown route
-app.use((req, res) => {
+app.use((_req, res) => {
   res.status(404).json({ message: 'Route not found' })
 })
+
+app.use(safeError)
 
 export default app

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import type { Selection } from '../Booking/bookingModel'
 import { TicketsContext } from './ticketsContext'
-import { completeSampleOrder, createSampleWallet, readWallet, requestSampleRefund, resendSampleTicket, transferSampleTicket, writeWallet, type PaymentReceipt, type TicketResult, type WalletState } from './ticketsModel'
+import { createSampleWallet, readWallet, requestSampleRefund, resendSampleTicket, transferSampleTicket, writeWallet, type TicketResult, type WalletState } from './ticketsModel'
 
 export default function TicketsProvider({ children, initialState }: { children: ReactNode; initialState?: WalletState }) {
   const [state, setState] = useState(() => initialState ?? readWallet())
@@ -15,7 +14,6 @@ export default function TicketsProvider({ children, initialState }: { children: 
     setNow(timestamp)
     return { ok: result.ok, error: result.error, orderRef: result.orderRef }
   }, [])
-  const completeOrder = useCallback((receipt: PaymentReceipt, items: Selection[], names: Record<string, string>) => apply((state, now) => completeSampleOrder(state, receipt, items, names, now)), [apply])
   const transferTicket = useCallback((id: string, email: string, confirmed: boolean) => apply((state, now) => transferSampleTicket(state, id, email, confirmed, now)), [apply])
   const requestRefund = useCallback((id: string, confirmed: boolean) => apply((state, now) => requestSampleRefund(state, id, confirmed, now)), [apply])
   const resendTicket = useCallback((id: string) => apply((state, now) => resendSampleTicket(state, id, now)), [apply])
@@ -25,5 +23,5 @@ export default function TicketsProvider({ children, initialState }: { children: 
     current.current = next; setState(next); setStorageAvailable(writeWallet(next)); setNow(Date.now())
   }, [])
   useEffect(() => { const timer = window.setInterval(() => setNow(Date.now()), 30_000); return () => window.clearInterval(timer) }, [])
-  return <TicketsContext.Provider value={{ state, now, storageAvailable, completeOrder, transferTicket, requestRefund, resendTicket, resetSamples }}>{children}</TicketsContext.Provider>
+  return <TicketsContext.Provider value={{ state, now, storageAvailable, transferTicket, requestRefund, resendTicket, resetSamples }}>{children}</TicketsContext.Provider>
 }

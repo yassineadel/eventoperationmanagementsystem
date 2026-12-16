@@ -6,7 +6,7 @@ import { gateLoginLimiter, scanLimiter } from '../../middleware/rateLimit.middle
 const router = Router()
 
 // GET /api/gate/ping: just checks the gate module is connected
-router.get('/ping', (req, res) => {
+router.get('/ping', (_req, res) => {
   res.json({ message: 'gate module is alive' })
 })
 

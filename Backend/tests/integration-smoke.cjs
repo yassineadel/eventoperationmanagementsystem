@@ -42,7 +42,7 @@ function client(ip) {
   let cookie = ''
   return async (method, route, body, expected = 200) => {
     const response = await fetch(`http://127.0.0.1:3002${route}`, { method, redirect: 'manual', signal: AbortSignal.timeout(15000),
-      headers: { 'Content-Type': 'application/json', 'X-Forwarded-For': ip, ...(cookie ? { Cookie: cookie } : {}) },
+      headers: { 'Content-Type': 'application/json', Origin: process.env.FRONTEND_URL, 'X-Forwarded-For': ip, ...(cookie ? { Cookie: cookie } : {}) },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }) })
     const raw = await response.text(); let value
     try { value = JSON.parse(raw) } catch { value = raw }

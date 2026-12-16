@@ -234,7 +234,6 @@
 .chat-error p { overflow-wrap: anywhere; }
 .chat-error button { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 7px; padding: 6px 12px; border: 1px solid currentColor; border-radius: 8px; color: inherit; background: transparent; font-size: 11px; font-weight: 700; }
 .chat-error button:disabled { opacity: .6; }
-.chat-new-messages { position: sticky; bottom: 0; display: block; min-height: 44px; width: fit-content; max-width: 100%; margin: 12px auto 0; padding: 8px 15px; border: 1px solid var(--chat-line); border-radius: 30px; background: var(--chat-surface); color: var(--chat-purple-text); box-shadow: 0 3px 14px #0001; font-size: 11px; font-weight: 700; }
 .chat-composer {
   display: flex;
   align-items: flex-end;

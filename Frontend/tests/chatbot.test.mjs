@@ -2,6 +2,13 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { getDemoReply, demoChatReply } from '../src/Components/Chatbot/chatService.ts'
 import { events } from '../src/Components/Homepage/data/events.ts'
+import { localChatLinks } from '../src/Components/Chatbot/localChatLinks.ts'
+
+test('security: chat destinations stay in the app', () => {
+  const local = { label: 'Event', to: '/events/1?lang=ar' }
+  const others = ['//example.org', 'https://example.org', '/\\example.org', 'mailto:user@example.org']
+  assert.deepEqual(localChatLinks([local, ...others.map(to => ({ label: 'Other', to }))]), [local])
+})
 
 const now = Date.parse('2026-10-20T12:00:00+03:00')
 const reply = (message) => getDemoReply(message, now)

@@ -20,7 +20,6 @@ export type Event = {
   featured?: boolean
   activity: { views: number; registrations: number }
 }
-export type Venue = { id: string; name: LocalizedText; city: City; description: LocalizedText; image: string }
 export type RecommendationPreferences = { interests: Category[]; city: City | '' }
 export type Filters = { query: string; city: City | ''; category: Category | ''; date: string }
 export const emptyFilters: Filters = { query: '', city: '', category: '', date: '' }

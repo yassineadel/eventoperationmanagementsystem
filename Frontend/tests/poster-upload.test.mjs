@@ -16,29 +16,25 @@ afterEach(() => { globalThis.fetch = realFetch })
 
 const photo = (type = 'image/jpeg', size = 1000) => new File([new Uint8Array(size)], 'poster.jpg', { type })
 const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
-const signed = { uploadUrl: 'https://api.cloudinary.com/v1_1/demo/image/upload', fields: { api_key: '123', timestamp: 1700000000, signature: 'abc', folder: 'hafletna/events', allowed_formats: 'jpg,jpeg,png,webp' }, maxBytes: 10 * 1024 * 1024 }
-
-test('a poster is signed by our backend, sent straight to Cloudinary, and stored as an optimised link', async () => {
-  const calls = []
+test('security: posters go only to the authenticated API and return an optimised link', async () => {
+  const file = photo()
+  let calls = 0
   globalThis.fetch = async (url, init) => {
-    calls.push({ url: String(url), init })
-    if (String(url).endsWith('/api/uploads/event-poster-signature')) return json(200, signed)
-    return json(200, { secure_url: 'https://res.cloudinary.com/demo/image/upload/v1700000000/hafletna/events/abc.jpg' })
+    calls++
+    assert.ok(String(url).endsWith('/api/uploads/event-poster'))
+    assert.equal(init.credentials, 'include')
+    assert.equal(init.method, 'POST')
+    assert.equal(init.headers['Content-Type'], file.type)
+    assert.equal(init.body, file)
+    return json(201, { url: 'https://res.cloudinary.com/demo/image/upload/v1/example.webp' })
   }
-  const url = await poster.uploadEventPoster(photo())
-  assert.equal(url, 'https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,c_limit,w_1600/v1700000000/hafletna/events/abc.jpg')
-  assert.equal(calls[0].url, 'http://localhost:3000/api/uploads/event-poster-signature')
-  assert.equal(calls[0].init.credentials, 'include', 'the admin login cookie goes with the signature request')
-  assert.equal(calls[1].url, signed.uploadUrl)
-  assert.equal(calls[1].init.credentials, undefined, 'no cookie is sent to Cloudinary')
-  const body = calls[1].init.body
-  assert.deepEqual(Object.fromEntries([...body.entries()].filter(([k]) => k !== 'file')), { api_key: '123', timestamp: '1700000000', signature: 'abc', folder: 'hafletna/events', allowed_formats: 'jpg,jpeg,png,webp' })
-  assert.ok(body.get('file') instanceof File)
+  assert.equal(await poster.uploadEventPoster(file), 'https://res.cloudinary.com/demo/image/upload/f_auto,q_auto,c_limit,w_1600/v1/example.webp')
+  assert.equal(calls, 1)
 })
 
 test('wrong type or size is refused before anything is sent', async () => {
   let called = false
-  globalThis.fetch = async () => { called = true; return json(200, signed) }
+  globalThis.fetch = async () => { called = true; return json(500, {}) }
   await assert.rejects(poster.uploadEventPoster(photo('application/pdf')), /JPG, PNG or WebP/)
   await assert.rejects(poster.uploadEventPoster(photo('image/png', 11 * 1024 * 1024)), /larger than 10 MB/)
   assert.equal(called, false)
@@ -49,8 +45,8 @@ test('the admin sees why an upload failed', async () => {
   await assert.rejects(poster.uploadEventPoster(photo()), /not set up on the server/)
   globalThis.fetch = async () => json(403, { message: 'You do not have permission to perform this action' })
   await assert.rejects(poster.uploadEventPoster(photo()), /permission/)
-  globalThis.fetch = async (url) => String(url).includes('cloudinary') ? json(400, { error: { message: 'Invalid Signature' } }) : json(200, signed)
-  await assert.rejects(poster.uploadEventPoster(photo()), /The upload failed \(Invalid Signature\)/)
+  globalThis.fetch = async () => json(422, { message: 'Choose a readable photo.' })
+  await assert.rejects(poster.uploadEventPoster(photo()), /readable photo/)
   globalThis.fetch = async () => { throw new TypeError('fetch failed') }
   await assert.rejects(poster.uploadEventPoster(photo()), /Cannot reach the server/)
 })

@@ -47,7 +47,7 @@ export default function PosterField({ value, onChange }: { value: string; onChan
           {error && <p className="cx-poster-error" role="alert">{error}</p>}
         </div>
       </div>
-      <small id={`${id}-hint`}>A JPG, PNG or WebP photo up to 10 MB. It is stored on Cloudinary and used on event cards, the homepage carousel and the event page.</small>
+      <small id={`${id}-hint`}>Choose a single JPG, PNG or WebP photo up to 10 MB and 25 megapixels. The server checks the photo and stores a WebP copy on Cloudinary.</small>
     </div>
   )
 }

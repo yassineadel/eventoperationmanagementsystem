@@ -47,7 +47,6 @@ export function summary(data: AnalyticsData, r: DateRange) {
   }
 }
 
-export type Summary = ReturnType<typeof summary>
 
 /** Refunds in the range by why they happened. */
 export function refundsByReason(data: AnalyticsData, r: DateRange) {
