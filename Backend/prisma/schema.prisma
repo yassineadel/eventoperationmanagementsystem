@@ -703,3 +703,11 @@ model ChatMood {
   @@index([eventId])
   @@map("chat_moods")
 }
+
+model SitePage {
+  slug      String   @id
+  content   Json
+  updatedAt DateTime @updatedAt
+
+  @@map("site_pages")
+}

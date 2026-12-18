@@ -1,15 +1,24 @@
-import { useEffect, useRef } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useEffect, useLayoutEffect, useRef } from 'react'
+import { useLocation, useNavigationType } from 'react-router-dom'
 
 export default function ScrollToRoute() {
   const { pathname, hash, key } = useLocation()
   const previousPath = useRef<string | null>(null)
+  const action = useNavigationType()
+  const positions = useRef(new Map<string, number>())
+  useLayoutEffect(() => () => {
+    const saved = positions.current
+    saved.set(key, window.scrollY)
+    if (saved.size > 50) saved.delete(saved.keys().next().value!)
+  }, [key])
   useEffect(() => {
+    const restore = action === 'POP' && /^\/(privacy|terms|refunds|contact)$/.test(previousPath.current ?? '')
+      ? positions.current.get(key) : undefined
     const pathChanged = previousPath.current !== pathname
     previousPath.current = pathname
     let targetId = ''
     try { targetId = decodeURIComponent(hash.slice(1)) } catch { /* Ignore malformed fragment links. */ }
-    if (!targetId) {
+    if (!targetId && restore === undefined) {
       const frame = requestAnimationFrame(() => {
         if (pathChanged || pathname === '/') window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
       })
@@ -24,7 +33,8 @@ export default function ScrollToRoute() {
       if (stopped || frame) return
       frame = requestAnimationFrame(() => {
         frame = 0
-        document.getElementById(targetId)?.scrollIntoView({ behavior: 'instant', block: 'start' })
+        if (restore !== undefined) window.scrollTo({ top: restore, behavior: 'instant' })
+        else document.getElementById(targetId)?.scrollIntoView({ behavior: 'instant', block: 'start' })
       })
     }
     const resize = new ResizeObserver(align)
@@ -49,6 +59,6 @@ export default function ScrollToRoute() {
     window.addEventListener('keydown', stop)
     align()
     return stop
-  }, [pathname, hash, key])
+  }, [pathname, hash, key, action])
   return null
 }

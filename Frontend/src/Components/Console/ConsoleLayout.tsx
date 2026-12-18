@@ -14,6 +14,7 @@ const NAV = [
   { to: '/admin/users', label: 'Customers', icon: 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z' },
   { to: '/admin/venues', label: 'Venues', icon: 'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z' },
   { to: '/admin/staff', label: 'Gate staff', icon: 'M9 12l2 2 4-4M12 3l8 4v5c0 5-3.5 8.5-8 9-4.5-.5-8-4-8-9V7l8-4Z' },
+  { to: '/admin/site-pages', label: 'Policies & contact', icon: 'M5 3h14v18H5zM9 8h6M9 12h6M9 16h4' },
   { to: '/admin/activity', label: 'Activity log', icon: 'M12 8v5l3 2M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z' },
 ]
 

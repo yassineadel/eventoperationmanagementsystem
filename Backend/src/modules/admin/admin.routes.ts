@@ -1,3 +1,4 @@
+import { publishPage } from './sitePages'
 import { Router, type Request, type Response } from 'express'
 import { protect, restrictTo } from '../../middleware/auth.middleware'
 import { TicketError } from '../tickets/tickets.service'
@@ -33,6 +34,8 @@ const id = (req: Request) => req.params['id'] as string
 const body = (req: Request) => (req.body ?? {}) as Record<string, unknown>
 const query = (req: Request) => req.query as Record<string, unknown>
 
+router.get('/site-pages', handle(() => prisma.sitePage.findMany()))
+router.patch('/site-pages/:id', handle(req => publishPage(id(req), body(req))))
 router.get('/dashboard', handle(() => admin.getDashboard()))
 router.get('/lookups', handle(() => admin.lookups()))
 router.get('/activity', handle((req) => admin.listActivity(query(req))))

@@ -1,3 +1,4 @@
+import PolicyPage, { ContactPage, policyKeys } from './Policies'
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { lazy, Suspense } from 'react';
 import Homepage from './Components/Homepage/Homepage';
@@ -23,6 +24,7 @@ import Checkout from './Components/Booking/Checkout';
 import RequireAdmin from './Components/Admin/RequireAdmin';
 import TicketsProvider from './Components/Tickets/TicketsProvider';
 import Chatbot from './Components/Chatbot/Chatbot';
+const SiteEditor = lazy(() => import('./Components/Console/SiteEditor'))
 const EventsListing = lazy(() => import('./Components/Discovery/EventsListing'));
 const EventDetail = lazy(() => import('./Components/Discovery/EventDetail'));
 const Confirmation = lazy(() => import('./Components/Tickets/Confirmation'));
@@ -90,6 +92,8 @@ function App() {
         <Routes>
           <Route path='/' element={<Homepage/>}/>
           <Route element={<DiscoveryLayout />}>
+            <Route path="/contact" element={<ContactPage />} />
+            {policyKeys.map(page => <Route key={page} path={"/" + page} element={<PolicyPage page={page} />} />)}
             <Route path="/events" element={<EventsListing />} />
             <Route path="/events/:eventId" element={<EventDetail />} />
             <Route path="/events/:eventId/tickets" element={<TicketSelection />} />
@@ -132,6 +136,7 @@ function App() {
             <Route path="venues/:slug" element={<ConsoleVenue />} />
             <Route path="venues/:slug/edit" element={<ConsoleVenueForm />} />
             <Route path="staff" element={<ConsoleStaff />} />
+            <Route path="site-pages" element={<SiteEditor />} />
             <Route path="activity" element={<ConsoleActivity />} />
           </Route>
           {/* The first admin console design (sample data), kept for reference */}
