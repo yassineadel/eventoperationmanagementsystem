@@ -1,4 +1,4 @@
-import { API_URL, ApiError } from '../../lib/api'
+import { API_URL, ApiError, authenticatedFetch } from '../../lib/api'
 
 export const POSTER_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 // Match the API's input limit.
@@ -20,7 +20,7 @@ export async function uploadEventPoster(file: File): Promise<string> {
 
   if (!file.size) throw new Error('Choose a non-empty photo.')
   try {
-    const res = await fetch(`${API_URL}/api/uploads/event-poster`, {
+    const res = await authenticatedFetch(`${API_URL}/api/uploads/event-poster`, {
       method: 'POST', credentials: 'include', headers: { 'Content-Type': file.type }, body: file,
     })
     const data = await res.json().catch(() => ({}))

@@ -36,11 +36,13 @@
     "helmet": "^8.3.0",
     "ioredis": "^5.10.1",
     "jsonwebtoken": "^9.0.3",
-    "nodemailer": "^8.0.7",
+    "nodemailer": "^10.6.7",
+    "otplib": "^13.6.0",
     "passport": "^0.7.0",
     "passport-google-oauth20": "^2.0.0",
     "prisma": "^5.22.0",
     "qrcode": "^1.5.4",
+    "rate-limit-redis": "^4.3.1",
     "sharp": "0.35.6",
     "stripe": "^23.0.0",
     "ws": "^8.23.0",
@@ -62,5 +64,10 @@
     "nodemon": "^3.1.14",
     "ts-node": "^10.9.2",
     "typescript": "^6.0.3"
+  },
+  "overrides": {
+    "bullmq": {
+      "semver": "7.8.6"
+    }
   }
 }

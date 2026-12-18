@@ -58,7 +58,7 @@ function CheckoutContent() {
   // Made once per visit to this page: retrying the same checkout never creates a second order
   const [idempotencyKey] = useState(() => crypto.randomUUID())
   const [serverError, setServerError] = useState('')
-  const event = state.eventId ? getBookingEvent(state.eventId) : undefined
+  const event = state.eventId && (!import.meta.env.PROD || isLiveEvent(state.eventId)) ? getBookingEvent(state.eventId) : undefined
   const { total } = selectionTotals(state.eventId, state.items)
   const isFree = total === 0
   // Real events pay with whatever the server uses: Stripe shows its card form after the order is created

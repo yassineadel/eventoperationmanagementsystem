@@ -51,7 +51,7 @@ export default function TicketDetail() {
   const t = ticketsStrings[lang]
   const c = detailCopy[lang]
   // A sample ticket from this tab, or else (when signed in) one of the user's real tickets
-  const sampleTicket = state.tickets.find((item) => item.id === ticketId)
+  const sampleTicket = import.meta.env.PROD ? undefined : state.tickets.find((item) => item.id === ticketId)
   const session = useSession()
   const live = useLiveTickets(session.status === 'authenticated' && !sampleTicket)
   const ticket = sampleTicket ?? live.tickets?.find((item) => item.id === ticketId)

@@ -1,3 +1,4 @@
+import { demoStaff } from './demo'
 import bcrypt from 'bcrypt'
 import { createHash } from 'node:crypto'
 import { signGateSession } from '../../utils/sessions'
@@ -14,7 +15,7 @@ export class GateError extends Error {
   }
 }
 
-export const login = async (username: string, password: string) => {
+export const login = async (username: string, password: string, deviceIdentifier?: string) => {
   // 1. Find the staff member
   const staff = await prisma.staffAccount.findUnique({ where: { username } })
 
@@ -26,12 +27,14 @@ export const login = async (username: string, password: string) => {
   }
 
   // 3. Blocked staff can't log in (FR-APP-07)
-  if (staff.isBlocked) {
+  if (staff.isBlocked || (env.NODE_ENV === 'production' && demoStaff.has(staff.username.toLowerCase()))) {
     throw new GateError('This staff account is blocked', 403)
   }
 
   // 4. Make the token. typ: 'gate' marks it as a staff token, not a website-user token.
-  const token = signGateSession(staff.id, env.JWT_SECRET)
+  if (!deviceIdentifier || !/^[a-f0-9-]{36}$/i.test(deviceIdentifier)) throw new GateError('Update Scanner and sign in again.')
+  const device = await touchDevice(deviceIdentifier, new Date())
+  const token = signGateSession(staff.id, env.JWT_SECRET, device.id + ':' + device.activatedAt?.getTime())
 
   // 5. Send back the token and some basic info. Never send the password hash.
   return {
@@ -120,15 +123,18 @@ const assertGateAccess = async (staffId: string, role: StaffRole, eventId: strin
   return event
 }
 
-// The device that scanned. Created the first time we see it, and we note when it was last used.
-// TODO: refuse scans from devices that are not activated (FR-APP-05/06). Separate task.
-const touchDevice = (deviceIdentifier: string, now: Date) =>
-  prisma.device.upsert({
+async function touchDevice(deviceIdentifier: string, now: Date) {
+  const device = await prisma.device.upsert({
     where: { deviceIdentifier },
     create: { deviceIdentifier, lastSeenAt: now },
     update: { lastSeenAt: now },
-    select: { id: true },
+    select: { id: true, isActive: true, activatedAt: true },
   })
+  if (!device.isActive || !device.activatedAt) {
+    throw new GateError('Ask an administrator to activate device ' + device.id.slice(0, 12), 403)
+  }
+  return device
+}
 
 // ─── Offline guest list ─────────────────────────────────────────────────────
 

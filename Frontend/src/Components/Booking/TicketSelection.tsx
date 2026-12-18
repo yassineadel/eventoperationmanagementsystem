@@ -162,7 +162,7 @@ export default function TicketSelection() {
 
 function TicketSelectionContent() {
   const { eventId = '' } = useParams()
-  const sample = events.find((event) => event.id === eventId)
+  const sample = import.meta.env.PROD ? undefined : events.find((event) => event.id === eventId)
   if (sample) return <SelectionContent key={sample.id} event={sample} />
   // Real event ids are UUIDs; anything else can't exist
   return eventIdPattern.test(eventId) ? <LiveSelection eventId={eventId} /> : <NotFound event />

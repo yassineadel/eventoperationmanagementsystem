@@ -135,7 +135,7 @@ function App() {
             <Route path="activity" element={<ConsoleActivity />} />
           </Route>
           {/* The first admin console design (sample data), kept for reference */}
-          <Route path="/admin-preview" element={<RequireAdmin />}>
+          {import.meta.env.DEV && <Route path="/admin-preview" element={<RequireAdmin />}>
             <Route index element={<AdminHomePage />} />
             <Route path="analytics" element={<AnalyticsPage />} />
             <Route path="activity" element={<ActivityLogPage />} />
@@ -156,7 +156,7 @@ function App() {
             <Route path="refunds" element={<RefundRequestsPage />} />
             <Route path="users" element={<UserListPage />} />
             <Route path="users/:userId" element={<UserDetailPage />} />
-          </Route>
+          </Route>}
         </Routes>
         <CustomerChatbot />
       </BrowserRouter>

@@ -13,7 +13,7 @@ function stub(name, exports) {
   require.cache[id] = { id, filename: id, loaded: true, exports }
 }
 const env = {
-  NODE_ENV: 'test', FRONTEND_URL: 'http://localhost:5173',
+  NODE_ENV: 'test', AI_PRIVATE_RECORDS: 'true', FRONTEND_URL: 'http://localhost:5173',
   JWT_SECRET: randomBytes(32).toString('hex'),
   CLOUDINARY_API_SECRET: randomBytes(32).toString('hex'),
   CLOUDINARY_API_KEY: 'example', CLOUDINARY_CLOUD_NAME: 'example',
@@ -60,6 +60,8 @@ test('current role, account blocks and logout govern protected requests', async 
   account.isBlocked = true
   assert.equal(await authorize(), 403)
   account.isBlocked = false
+  redis.get = async key => key.startsWith('revoked:web:') ? String(Math.floor(Date.now() / 1000)) : null
+  assert.equal(await authorize(), 401)
   redis.get = async () => 'blacklisted'
   assert.equal(await authorize(), 401)
   redis.get = async () => null
@@ -241,4 +243,74 @@ test('assembled Express app applies origin, body, account and upload policies in
   assert.equal((await send('uploads/event-poster', 'image/jpeg', 'example')).status, 415)
   assert.deepEqual(records.map(record => record.reason), ['origin', 'field_validation', 'content_type', undefined, 'invalid_image'])
   assert.ok(!JSON.stringify(records).includes(cookie))
+})
+
+test('admin MFA gates access, rejects replay, requires recent verification and expires after a password change', async t => {
+  const { generateSecret, generate } = require('otplib')
+  const { verifyFactor } = require('../src/middleware/auth.middleware')
+  const user = { id: randomUUID(), role: 'ADMIN', email: 'admin@example.org', passwordHash: 'before' }
+  const secret = generateSecret()
+  const token = signWebsiteSession(user, env.JWT_SECRET)
+  const req = { cookies: { token }, headers: {}, method: 'GET', body: { code: await generate({ secret }) } }
+  const cache = new Map()
+  env.MFA_SECRETS = { [user.id]: secret }
+  t.after(() => { delete env.MFA_SECRETS })
+  db.user.findUnique = async () => user
+  t.mock.method(redis, 'get', async k => cache.get(k))
+  t.mock.method(redis, 'set', async (k, v, _, ttl, nx) => {
+    if (nx && cache.has(k)) return null
+    cache.set(k, v)
+    return 'OK'
+  })
+  async function status() {
+    const res = response()
+    await protect(req, res, () => res.status(200))
+    return res.code
+  }
+  assert.equal(await status(), 403)
+  await verifyFactor(req, response())
+  assert.equal(await status(), 200)
+  const replay = response()
+  await verifyFactor(req, replay)
+  assert.equal(replay.code, 403)
+  for (const key of cache.keys()) if (key.startsWith('mfa:')) cache.set(key, String(Date.now() - 301000))
+  assert.equal(await status(), 200)
+  req.method = 'PATCH'
+  assert.equal(await status(), 403)
+  user.passwordHash = 'after'
+  assert.equal(await status(), 401)
+})
+
+test('public AI mode excludes private tools and refuses direct account and admin calls', async () => {
+  const { chatRole } = require('../src/modules/intelligence/chat/privacy')
+  const adminTool = chatToolsFor('admin').find(t => t.name.startsWith('admin_')).name
+  assert.equal(chatRole({ role: 'unknown' }), 'visitor')
+  env.AI_PRIVATE_RECORDS = 'false'
+  try {
+    for (const role of ['USER', 'ADMIN']) assert.equal(chatRole({ role }), 'visitor')
+    for (const role of ['admin', 'customer']) assert.deepEqual(chatToolsFor(role), chatToolsFor('visitor'))
+    for (const name of [adminTool, 'get_my_orders']) {
+      const result = await runChatTool(newToolContext(), randomUUID(), true)({ name, args: {} })
+      assert.match(result.error, /disabled/)
+    }
+  } finally { env.AI_PRIVATE_RECORDS = 'true' }
+})
+
+test('mood storage is opt-in and omits message bodies', async () => {
+  const { recordMood } = require('../src/modules/intelligence/chat/mood')
+  const rows = []
+  db.chatMood = { create: async ({ data }) => rows.push(data) }
+  const input = { asker: 'visitor', mood: 'calm', arabic: false, topic: 'events', text: 'private text' }
+  try {
+    recordMood(input)
+    await new Promise(resolve => setImmediate(resolve))
+    assert.equal(rows.length, 0)
+    env.AI_MOOD_ANALYTICS = 'true'
+    recordMood(input)
+    await new Promise(resolve => setImmediate(resolve))
+    assert.deepEqual(rows, [{ mood: 'CALM', asker: 'VISITOR', language: 'en', topic: 'events', eventId: null }])
+  } finally {
+    delete env.AI_MOOD_ANALYTICS
+    delete db.chatMood
+  }
 })

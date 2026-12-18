@@ -22,11 +22,34 @@ export class ApiError extends Error {
   }
 }
 
+let pendingFactor: Promise<void> | undefined
+
+async function challenge() {
+  const code = window.prompt('Enter the six-digit code from your authenticator app.')
+  if (!code || !/^\d{6}$/.test(code.trim())) throw new ApiError('Verification cancelled.', 403)
+  const response = await fetch(API_URL + '/api/auth/verify-factor', {
+    method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code: code.trim() }),
+  })
+  if (!response.ok) throw new ApiError('Verification failed. Try a new code or contact your administrator.', response.status)
+}
+
+export async function authenticatedFetch(url: string, init: RequestInit) {
+  const res = await fetch(url, init)
+  if (res.status !== 403 || (await res.clone().json().catch(() => null))?.code !== 'MFA_REQUIRED') return res
+  pendingFactor ??= challenge().finally(() => { pendingFactor = undefined })
+  await pendingFactor
+  // The first login already issued a restricted session cookie.
+  if (url === API_URL + '/api/auth/login') return fetch(API_URL + '/api/auth/me', { credentials: 'include' })
+  return fetch(url, init)
+}
+
 async function request<T>(path: string, init: RequestInit): Promise<T> {
   let res: Response
   try {
-    res = await fetch(`${API_URL}${path}`, { credentials: 'include', ...init })
-  } catch {
+    res = await authenticatedFetch(`${API_URL}${path}`, { credentials: 'include', ...init })
+  } catch (error) {
+    if (error instanceof ApiError) throw error
     throw new ApiError('Network error', 0)
   }
 

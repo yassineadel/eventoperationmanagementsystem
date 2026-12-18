@@ -1,3 +1,6 @@
+import { alertOps } from './utils/alerts'
+import prisma from './config/db'
+import redis from './config/redis'
 import express from 'express'
 import helmet from 'helmet'
 import { apiInput, apiPrivacy, browserWrites, safeError, securityEvents } from './middleware/httpSecurity'
@@ -29,6 +32,13 @@ app.set('trust proxy', 1)
 
 // Security headers
 app.use(helmet())
+app.use('/api', (req, res, next) => {
+  if (env.NODE_ENV === 'production' && !req.secure) {
+    res.status(403).json({ message: 'HTTPS required' })
+    return
+  }
+  next()
+})
 app.use('/api', apiPrivacy, securityEvents)
 
 // Allow only our own frontend to call this API from a browser
@@ -57,6 +67,21 @@ app.use('/api/gate/scans/sync', express.json({ limit: '128kb' }))
 app.use(express.json({ limit: '10kb' }))
 app.use('/api', apiInput)
 
+app.get('/ready', async (_req, res) => {
+  res.set('Cache-Control', 'no-store')
+  const timer = AbortSignal.timeout(3000)
+  try {
+    await Promise.race([
+      Promise.all([prisma.$queryRaw`SELECT 1`, redis.ping()]),
+      new Promise((_, reject) => timer.addEventListener('abort', () => reject(new Error('timeout')), { once: true })),
+    ])
+    res.json({ status: 'ready' })
+  } catch {
+    alertOps('dependency_unavailable')
+    res.status(503).json({ status: 'unavailable' })
+  }
+})
+
 app.get('/health', (_req, res) => {
   res.json({ status: 'ok' })
 })
@@ -84,7 +109,7 @@ app.use('/api/tickets', ticketRoutes)
 app.use('/api/refunds', refundRoutes)
 app.use('/api/gate', gateRoutes)
 app.use('/api/admin', adminRoutes)
-app.use('/api/assistant', assistantRoutes)
+if (env.NODE_ENV !== 'production' || env.ENABLE_AI === 'true') app.use('/api/assistant', assistantRoutes)
 
 // Unknown route
 app.use((_req, res) => {

@@ -12,7 +12,8 @@ const server = app.listen(env.PORT, () => {
 })
 
 // Voice chat: the WebSocket at /api/assistant/voice shares the API's port
-attachVoice(server)
+const aiEnabled = env.NODE_ENV !== 'production' || env.ENABLE_AI === 'true'
+if (aiEnabled) attachVoice(server)
 
 // Give expired checkout holds back to the pool (FR-TKT-10)
 startHoldExpiryWorker()
@@ -27,4 +28,4 @@ startEmailWorker()
 startAccountDeletionWorker()
 
 // Bring the chatbot's knowledge base up to date: new and edited events, finished ones removed
-syncKnowledgeInBackground()
+if (aiEnabled) syncKnowledgeInBackground()

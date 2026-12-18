@@ -29,7 +29,7 @@ export const chat = async (req: Request, res: Response) => {
     }
     // Every model busy, over quota or too slow: the website shows its "try again" state
     const busy = !(error instanceof ApiError) || error.status === 429 || error.status >= 500
-    console.error('[intelligence] chat failed:', error instanceof Error ? error.message : error)
+    console.error('[intelligence] chat failed')
     res
       .status(busy ? 503 : 500)
       .json({ message: busy ? 'The assistant is busy. Please try again in a minute.' : 'Something went wrong' })
@@ -43,8 +43,8 @@ export const chat = async (req: Request, res: Response) => {
 export const mood = async (req: Request, res: Response) => {
   try {
     res.json(await moodReport({ from: req.query.from as string | undefined, to: req.query.to as string | undefined }))
-  } catch (error) {
-    console.error('[intelligence] mood report failed:', error instanceof Error ? error.message : error)
+  } catch {
+    console.error('[intelligence] mood report failed')
     res.status(500).json({ message: 'Something went wrong' })
   }
 }
@@ -61,7 +61,7 @@ export const voiceTicket = (req: Request, res: Response) => {
       res.status(503).json({ message: 'Voice chat is not available right now.' })
       return
     }
-    console.error('[intelligence] voice ticket failed:', error instanceof Error ? error.message : error)
+    console.error('[intelligence] voice ticket failed')
     res.status(500).json({ message: 'Something went wrong' })
   }
 }

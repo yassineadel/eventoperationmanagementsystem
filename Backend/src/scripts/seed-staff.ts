@@ -6,6 +6,7 @@ import { PrismaClient } from '@prisma/client'
 const prisma = new PrismaClient()
 
 async function main() {
+  if (process.env.NODE_ENV === 'production') throw new Error('Test staff are disabled in production')
   // Turn "1234" into a hash; 10 = how much work bcrypt does (higher = slower to crack)
   const passwordHash = await bcrypt.hash('1234', 10)
 

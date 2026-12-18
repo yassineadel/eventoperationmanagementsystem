@@ -1,3 +1,4 @@
+import { requiresFactor } from '../../middleware/auth.middleware'
 import { sessionToken } from '../../utils/sessions'
 import { AuthError } from './auth.error'
 import { Request, Response } from 'express'
@@ -48,6 +49,10 @@ export const login = async (req: Request, res: Response) => {
 
     setAuthCookie(res, token)
 
+    if (requiresFactor(user)) {
+      res.status(403).json({ code: 'MFA_REQUIRED', message: 'Authenticator verification required.' })
+      return
+    }
     res.status(200).json({ message: 'Login successful', user })
   } catch (error) {
     if (!(error instanceof AuthError)) throw error
@@ -116,6 +121,7 @@ export const changePasswordHandler = async (req: Request, res: Response) => {
   try {
     const { currentPassword, newPassword } = req.body
     const result = await changePassword(req.user!.id, currentPassword, newPassword)
+    clearAuthCookie(res)
     res.status(200).json(result)
   } catch (error) {
     if (!(error instanceof AuthError)) throw error

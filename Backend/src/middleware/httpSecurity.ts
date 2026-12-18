@@ -1,3 +1,5 @@
+import { alertOps } from '../utils/alerts'
+import type {} from './auth.middleware'
 import type { ErrorRequestHandler, RequestHandler } from 'express'
 import { randomUUID } from 'node:crypto'
 
@@ -22,6 +24,12 @@ export const securityEvents: RequestHandler = (req, res, next) => {
   res.set('X-Request-ID', requestId)
   res.once('finish', () => {
     const status = res.statusCode
+    if (status >= 500 && req.originalUrl?.startsWith('/api/gate/')) alertOps('gate_error')
+    if (status >= 500 && req.originalUrl?.startsWith('/api/payments/')) alertOps('payment_error')
+    if (req.user?.role === 'ADMIN' && !['GET','HEAD','OPTIONS'].includes(req.method)) {
+      console.info(JSON.stringify({ event: 'admin_write', actor: req.user.id, requestId, status,
+        method: req.method, route: req.route?.path ?? 'unmatched' }))
+    }
     if ([400, 401, 403, 413, 415, 422, 429].includes(status) || status >= 500) {
       console.warn(JSON.stringify({ event: 'api_rejection', requestId, status, reason: res.locals.rejectReason,
         method: req.method, route: req.route?.path ?? 'unmatched' }))

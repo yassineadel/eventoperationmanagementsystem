@@ -12,7 +12,7 @@ export default function Confirmation() {
   const { lang } = usePreferences()
   const { state } = useTickets()
   const t = ticketsStrings[lang]
-  const order = state.orders.find((item) => item.reference === orderRef)
+  const order = import.meta.env.PROD ? undefined : state.orders.find((item) => item.reference === orderRef)
   if (!order && orderRef && isLiveOrderReference(orderRef)) return <LiveConfirmation identifier={orderRef} />
   if (!order) return <TicketShell title={t.orderNotFound} lead={t.orderNotFoundLead}><TicketEmpty title={t.orderNotFound} lead={t.orderNotFoundLead} /></TicketShell>
   const tickets = order.ticketIds.flatMap((id) => state.tickets.find((ticket) => ticket.id === id) ?? [])

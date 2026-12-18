@@ -4,6 +4,7 @@
  * to adjust its tone, and it is stored here with what the question was about, never the text.
  */
 import type { ChatAsker, ChatMoodKind } from '@prisma/client'
+import { env } from '../../../config/env'
 import prisma from '../../../config/db'
 
 export type Mood = 'calm' | 'confused' | 'frustrated'
@@ -36,6 +37,7 @@ export type MoodRecord = {
  * Administrators' questions are not passed here, so the figures are about customers only.
  */
 export const recordMood = (r: MoodRecord) => {
+  if (env.AI_MOOD_ANALYTICS !== 'true') return
   // Started inside a promise so that even an error thrown at once is caught here, not by the reply
   Promise.resolve()
     .then(() =>
@@ -49,7 +51,7 @@ export const recordMood = (r: MoodRecord) => {
       },
       }),
     )
-    .catch((error: unknown) => console.error('[intelligence] could not record chat mood:', error instanceof Error ? error.message : error))
+    .catch(() => console.error('[intelligence] could not record chat mood'))
 }
 
 const CAIRO = 'Africa/Cairo'

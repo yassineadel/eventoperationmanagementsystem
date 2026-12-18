@@ -28,7 +28,7 @@ function CartContent() {
   const [submitted, setSubmitted] = useState(false)
   const [busy, setBusy] = useState(false)
   const [serverError, setServerError] = useState('')
-  const event = state.eventId ? getBookingEvent(state.eventId) : undefined
+  const event = state.eventId && (!import.meta.env.PROD || isLiveEvent(state.eventId)) ? getBookingEvent(state.eventId) : undefined
   if (!event || !state.items.length || state.expired || state.expiresAt !== null && state.expiresAt <= now) return <BookingEmpty event={event} />
   if (event.status !== 'available' || Date.parse(event.date) <= now) return <BookingEmpty event={event} blocked />
   const totals = selectionTotals(event.id, state.items)

@@ -2,6 +2,8 @@
 
 16 December 2026 · Branch `security/hardening-and-cleanup` · Compared with `main` at `73bd599`
 
+For the December 18 changes and deployment requirements see [Security operations](SECURITY-OPERATIONS.md). The review below records the earlier baseline.
+
 ## Summary for release review
 
 The clearest privacy issue was in password recovery. Someone could tell whether an email address was registered by comparing normal API responses. The API now returns the same status and message in both cases. Account controllers also used to expose unexpected service errors. They now send those errors to a generic handler.
@@ -74,7 +76,7 @@ The four cases run by `npm run test:security` in Frontend are included in its 23
 
 Evidence is in the [access tests](Backend/tests/access.test.cjs), [HTTP tests](Backend/tests/http-security.test.cjs), [policy tests](Backend/tests/security-policy.test.cjs), [cache tests](Backend/tests/public-cache.test.cjs), [rendering tests](Frontend/tests/discovery-render.test.mjs), [chat tests](Frontend/tests/chatbot.test.mjs), [CSV tests](Frontend/tests/admin.test.mjs) and [poster tests](Frontend/tests/poster-upload.test.mjs).
 
-## Remaining work in priority order
+## Remaining work at the time of the original review
 
 1. **Credentials** — Rotate exposed database, Redis, JWT, mail, OAuth, payment, AI and image-storage secrets. Update private configuration and revoke old values. Plan for active sessions to end when signing keys change. Follow [OWASP secret lifecycle guidance](https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html).
 2. **Deployment** — Confirm the canonical frontend origin, HTTPS, the one-hop proxy assumption and production response headers from [Vite configuration](Frontend/vite.config.ts). Framing protection requires HTTP headers. Check Stripe webhook delivery and retries independently of payment polling.

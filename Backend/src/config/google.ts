@@ -33,7 +33,7 @@ passport.use(
           })
         }
 
-        if (user.isBlocked) return done(null, false, { message: BLOCKED_MESSAGE })
+        if (user.isBlocked || (env.NODE_ENV === 'production' && user.isSynthetic)) return done(null, false, { message: BLOCKED_MESSAGE })
 
         return done(null, user)
       } catch (error) {

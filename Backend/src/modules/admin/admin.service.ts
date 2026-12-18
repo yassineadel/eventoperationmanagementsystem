@@ -1,3 +1,6 @@
+import { revokeAccount } from '../../utils/revocation'
+import { env } from '../../config/env'
+import { demoStaff } from '../gate/demo'
 import bcrypt from 'bcrypt'
 import { Prisma } from '@prisma/client'
 import prisma from '../../config/db'
@@ -574,12 +577,21 @@ export const getUser = async (id: string) => {
   return { ...rest, refundsAsPayee: refundsPaid, google: !!googleId, spent: Number(spent._sum.total ?? 0) }
 }
 
+export async function revokeUserSessions(adminId: string, id: string) {
+  const account = await prisma.user.findUnique({ where: { id }, select: { id: true } })
+  if (!account) throw new AdminError('User not found', 404)
+  await revokeAccount('web', account.id)
+  await audit(adminId, 'SESSIONS_REVOKED', 'User', account.id)
+  return { message: 'Sessions revoked' }
+}
+
 export const blockUser = async (adminId: string, id: string, reason: string) => {
   if (id === adminId) throw new AdminError('You cannot block your own account')
   if (!text(reason)) throw new AdminError('Please give a reason')
   const user = await prisma.user.findUnique({ where: { id }, select: { isBlocked: true } })
   if (!user) throw new AdminError('User not found', 404)
   await prisma.user.update({ where: { id }, data: { isBlocked: true, blockedReason: text(reason).slice(0, 500), blockedAt: new Date(), blockedById: adminId } })
+  await revokeAccount('web', id)
   await audit(adminId, 'USER_BLOCKED', 'User', id, { reason })
   return getUser(id)
 }
@@ -592,8 +604,10 @@ export const unblockUser = async (adminId: string, id: string) => {
 
 export const setUserRole = async (adminId: string, id: string, role: unknown) => {
   if (role !== 'ADMIN' && role !== 'USER') throw new AdminError('Role must be ADMIN or USER')
+  if (env.NODE_ENV === 'production' && role === 'ADMIN' && !env.MFA_SECRETS[id]) throw new AdminError('Provision an authenticator before promoting this account')
   if (id === adminId && role !== 'ADMIN') throw new AdminError('You cannot remove your own admin access')
   await prisma.user.update({ where: { id }, data: { role } }).catch(() => { throw new AdminError('User not found', 404) })
+  await revokeAccount('web', id)
   await audit(adminId, role === 'ADMIN' ? 'USER_MADE_ADMIN' : 'USER_ADMIN_REMOVED', 'User', id)
   return getUser(id)
 }
@@ -761,6 +775,7 @@ export const listStaff = () => prisma.staffAccount.findMany({ select: staffSelec
 
 export const createStaff = async (adminId: string, body: Record<string, unknown>) => {
   const username = text(body.username).toLowerCase()
+  if (env.NODE_ENV === 'production' && demoStaff.has(username)) throw new AdminError('This username is reserved')
   if (!text(body.fullName) || !/^[a-z0-9._-]{3,40}$/.test(username)) throw new AdminError('Enter a name and a username (3–40 letters, numbers, dots or dashes)')
   if (String(body.password ?? '').length < 8) throw new AdminError('The password must be at least 8 characters: these accounts decide who gets into events')
   if (await prisma.staffAccount.findUnique({ where: { username } })) throw new AdminError('This username is taken')
@@ -775,6 +790,7 @@ export const createStaff = async (adminId: string, body: Record<string, unknown>
 export const setStaffBlocked = async (adminId: string, id: string, blocked: boolean) => {
   const staff = await prisma.staffAccount.update({ where: { id }, data: { isBlocked: blocked, blockedAt: blocked ? new Date() : null }, select: staffSelect })
     .catch(() => { throw new AdminError('Staff account not found', 404) })
+  if (blocked) await revokeAccount('gate', id)
   await audit(adminId, blocked ? 'STAFF_BLOCKED' : 'STAFF_UNBLOCKED', 'StaffAccount', id)
   return staff
 }

@@ -1,3 +1,4 @@
+import { alertOps } from '../utils/alerts'
 import Redis from 'ioredis'
 import { env } from './env'
 
@@ -7,8 +8,8 @@ redis.on('connect', () => {
   console.log('Redis connected!')
 })
 
-redis.on('error', (err) => {
-  console.error('Redis error:', err)
+redis.on('error', () => {
+  alertOps('redis_error')
 })
 
 export default redis

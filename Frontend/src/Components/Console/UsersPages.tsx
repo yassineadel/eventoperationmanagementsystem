@@ -53,7 +53,7 @@ export function UserPage() {
   const { user: me } = useSession()
   const { data: u, error, loading, reload } = useLoad(() => api.get<UserDetail>(`/users/${userId}`), [userId])
   const { run } = useAction()
-  const [dialog, setDialog] = useState<'block' | 'unblock' | 'admin' | 'user' | null>(null)
+  const [dialog, setDialog] = useState<'block' | 'unblock' | 'admin' | 'user' | 'revoke' | null>(null)
   if (loading && !u) return <Loading />
   if (error || !u) return <ErrorBox error={error} retry={reload} />
   const self = me?.id === u.id
@@ -62,6 +62,7 @@ export function UserPage() {
     <PageHeader back={{ to: '/admin/users', label: 'Customers' }} title={<>{u.fullName} {u.role === 'ADMIN' && <Badge value="ADMIN" label="Admin" />} {u.isBlocked && <Badge value="BLOCKED" />}</>}
       sub={`${u.email} · joined ${date(u.createdAt)}`}
       actions={!self && <>
+        <button className="cx-btn" onClick={() => setDialog('revoke')}>Sign out everywhere</button>
         {u.role === 'USER' ? <button className="cx-btn" onClick={() => setDialog('admin')}>Make admin</button> : <button className="cx-btn" onClick={() => setDialog('user')}>Remove admin access</button>}
         {u.isBlocked ? <button className="cx-btn is-success" onClick={() => setDialog('unblock')}>Unblock</button> : <button className="cx-btn is-danger" onClick={() => setDialog('block')}>Block account</button>}
       </>} />
@@ -97,6 +98,8 @@ export function UserPage() {
       onConfirm={(reason) => run(() => api.post(`/users/${u.id}/block`, { reason }), 'Account blocked', reload)} onClose={() => setDialog(null)} />}
     {dialog === 'unblock' && <Confirm title={`Unblock ${u.fullName}`} message="They can sign in and buy tickets again." confirm="Unblock"
       onConfirm={() => run(() => api.post(`/users/${u.id}/unblock`), 'Account unblocked', reload)} onClose={() => setDialog(null)} />}
+    {dialog === 'revoke' && <Confirm title="Sign out everywhere" message={<>End all website sessions for {u.fullName}?</>} confirm="Sign out" danger
+      onConfirm={() => run(() => api.post('/users/' + u.id + '/revoke-sessions'), 'Sessions revoked', reload)} onClose={() => setDialog(null)} />}
     {dialog === 'admin' && <Confirm title="Make admin" message={<>{u.fullName} will be able to open this console and change events, refunds and accounts.</>} confirm="Make admin"
       onConfirm={() => run(() => api.patch(`/users/${u.id}/role`, { role: 'ADMIN' }), `${u.fullName} is now an admin`, reload)} onClose={() => setDialog(null)} />}
     {dialog === 'user' && <Confirm title="Remove admin access" message={<>{u.fullName} becomes a normal customer straight away.</>} confirm="Remove access" danger

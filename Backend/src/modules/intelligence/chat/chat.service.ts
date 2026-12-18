@@ -11,6 +11,7 @@ import { getLlm, type ChatTurn } from '../llm'
 import { searchKnowledge, type KnowledgeHit } from '../knowledge/search'
 import { eventFacts } from './event-facts'
 import { systemPrompt, type Asker } from './prompt'
+import { chatRole } from './privacy'
 import { chatToolsFor, newToolContext, runChatTool, type ToolContext } from './tools'
 import { recordMood, takeMood } from './mood'
 
@@ -176,7 +177,7 @@ export const reply = async (
   const eventIds = [...new Set(hits.map((h) => h.eventId).filter((id): id is string => id !== null))].slice(0, MAX_LIVE_EVENTS)
   const facts = await eventFacts(eventIds)
   const context = newToolContext(new Map(facts.map((f) => [f.id, f.name])))
-  const asker: Asker = !user ? 'visitor' : user.role === 'USER' ? 'customer' : 'admin'
+  const asker: Asker = chatRole(user)
   const userId = asker === 'customer' ? user!.id : undefined
 
   const text = await getLlm().generate({

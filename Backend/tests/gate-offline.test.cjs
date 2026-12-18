@@ -66,7 +66,7 @@ const db = {
       store.scans.push({ isConflict: false, rejectReason: null, ...data })
     },
   },
-  device: { upsert: async () => ({ id: 'device-1' }) },
+  device: { upsert: async () => ({ id: 'device-1', isActive: true, activatedAt: new Date() }) },
 }
 
 // The fields the service selects for a ticket: it reads the event status and category through relations
@@ -314,4 +314,31 @@ test('gate: sync batches are checked before they reach the service', () => {
   assert.ok(JSON.stringify({ scans: many.slice(0, MAX_SYNC_BATCH).map((s) => ({ ...s, code: 'x'.repeat(200) })) }).length < 128 * 1024)
 
   assert.equal(manualAdmitSchema.safeParse({ clientScanId: 'a', eventId: randomUUID(), ticketId: 'nope' }).success, false)
+})
+
+test('gate sessions require the approved phone, current activation and unblocked staff', async () => {
+  stub('config/redis', { get: async () => null })
+  const { protectGate } = require('../src/modules/gate/gate.middleware')
+  const { signGateSession } = require('../src/utils/sessions')
+  const staff = { id: randomUUID(), role: 'SCANNER', isBlocked: false }
+  const device = { id: randomUUID(), isActive: true, activatedAt: new Date(1000) }
+  db.staffAccount = { findUnique: async () => staff }
+  db.device.findUnique = async ({ where }) => where.deviceIdentifier === 'phone' ? device : null
+  const token = signGateSession(staff.id, env.JWT_SECRET, device.id + ':1000')
+  async function status(phone) {
+    const req = { headers: { authorization: 'Bearer ' + token }, get: () => phone }
+    const res = { status(code) { this.code = code; return this }, json() {} }
+    await protectGate(req, res, () => res.status(200))
+    return res.code
+  }
+  assert.equal(await status('phone'), 200)
+  assert.equal(await status('other'), 403)
+  staff.isBlocked = true
+  assert.equal(await status('phone'), 403)
+  staff.isBlocked = false
+  device.isActive = false
+  assert.equal(await status('phone'), 403)
+  device.isActive = true
+  device.activatedAt = new Date(2000)
+  assert.equal(await status('phone'), 403)
 })

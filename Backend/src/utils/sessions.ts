@@ -1,5 +1,5 @@
 import jwt from 'jsonwebtoken'
-import { randomUUID } from 'node:crypto'
+import { createHmac, randomUUID } from 'node:crypto'
 import { z } from 'zod'
 
 // Keep existing lifetimes. The database, not the role claim, authorizes requests.
@@ -12,14 +12,18 @@ const gate = z.object({
   exp: z.number().int(), iat: z.number().int(),
 })
 
-export function signWebsiteSession(user: { id: string; role: string }, secret: string) {
-  return jwt.sign({ id: user.id, role: user.role, typ: 'web' }, secret, {
+export function credentialTag(id: string, hash: string | null | undefined, secret: string) {
+  return createHmac('sha256', secret).update(JSON.stringify(['credential', id, hash ?? null])).digest('hex')
+}
+
+export function signWebsiteSession(user: { id: string; role: string; passwordHash?: string | null }, secret: string) {
+  return jwt.sign({ id: user.id, role: user.role, credential: credentialTag(user.id, user.passwordHash, secret), typ: 'web' }, secret, {
     algorithm: 'HS256', expiresIn: '7d', jwtid: randomUUID(),
   })
 }
 
-export function signGateSession(staffId: string, secret: string) {
-  return jwt.sign({ staffId, typ: 'gate' }, secret, {
+export function signGateSession(staffId: string, secret: string, device?: string) {
+  return jwt.sign({ staffId, device, typ: 'gate' }, secret, {
     algorithm: 'HS256', expiresIn: '14h', jwtid: randomUUID(),
   })
 }

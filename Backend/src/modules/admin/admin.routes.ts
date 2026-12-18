@@ -2,6 +2,7 @@ import { Router, type Request, type Response } from 'express'
 import { protect, restrictTo } from '../../middleware/auth.middleware'
 import { TicketError } from '../tickets/tickets.service'
 import { isBadId } from '../../utils/badId'
+import prisma from '../../config/db'
 import * as admin from './admin.service'
 
 // Mounted at /api/admin. Every route needs a signed-in administrator; the role is re-read from the
@@ -68,6 +69,7 @@ router.get('/users', handle((req) => admin.listUsers(query(req))))
 router.get('/users/:id', handle((req) => admin.getUser(id(req))))
 router.post('/users/:id/block', handle((req) => admin.blockUser(me(req), id(req), String(body(req).reason ?? ''))))
 router.post('/users/:id/unblock', handle((req) => admin.unblockUser(me(req), id(req))))
+router.post('/users/:id/revoke-sessions', handle(req => admin.revokeUserSessions(me(req), id(req))))
 router.patch('/users/:id/role', handle((req) => admin.setUserRole(me(req), id(req), body(req).role)))
 
 // Venues (with Google Maps links)
@@ -79,6 +81,29 @@ router.put('/venues/:id', handle((req) => admin.updateVenue(me(req), id(req), bo
 router.delete('/venues/:id', handle((req) => admin.deleteVenue(me(req), id(req))))
 
 // Gate staff for the scanner app
+router.get('/devices', handle(async () => {
+  const devices = await prisma.device.findMany({
+    orderBy: { lastSeenAt: 'desc' },
+    select: { id: true, isActive: true, lastSeenAt: true, deactivatedAt: true },
+  })
+  return devices
+}))
+router.patch('/devices/:id', handle(async req => {
+  const isActive = body(req).isActive
+  if (typeof isActive !== 'boolean') throw new admin.AdminError('Choose activate or revoke', 400)
+  return prisma.$transaction(async tx => {
+    const device = await tx.device.update({
+      where: { id: id(req) },
+      data: { isActive, activatedAt: isActive ? new Date() : null, deactivatedAt: isActive ? null : new Date() },
+      select: { id: true, isActive: true },
+    })
+    await tx.auditLog.create({ data: {
+      actorUserId: me(req), entityType: 'Device', entityId: device.id,
+      action: isActive ? 'DEVICE_ACTIVATED' : 'DEVICE_REVOKED',
+    } })
+    return device
+  })
+}))
 router.get('/staff', handle(() => admin.listStaff()))
 router.post('/staff', handle((req) => admin.createStaff(me(req), body(req)), 201))
 router.post('/staff/:id/block', handle((req) => admin.setStaffBlocked(me(req), id(req), true)))

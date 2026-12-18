@@ -141,3 +141,24 @@ test('partial mutation results preserve session metadata without retaining secre
   assert.equal(next.phone, '')
   assert.equal('passwordHash' in next || 'code' in next, false)
 })
+
+test('security: MFA completes login without submitting the password twice', async t => {
+  const { authApi } = await server.ssrLoadModule('/src/lib/authApi.ts')
+  const previous = globalThis.window
+  globalThis.window = { prompt: () => '123456' }
+  t.after(() => { if (previous === undefined) delete globalThis.window; else globalThis.window = previous })
+  const paths = []
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    const path = new URL(url).pathname
+    paths.push(path)
+    assert.equal(init.credentials, 'include')
+    if (path === '/api/auth/login') return Response.json({ code: 'MFA_REQUIRED' }, { status: 403 })
+    if (path === '/api/auth/verify-factor') {
+      assert.deepEqual(JSON.parse(init.body), { code: '123456' })
+      return Response.json({})
+    }
+    return Response.json({ user: { role: 'ADMIN' } })
+  })
+  assert.equal((await authApi.login('example@example.test', 'example')).user.role, 'ADMIN')
+  assert.deepEqual(paths, ['/api/auth/login', '/api/auth/verify-factor', '/api/auth/me'])
+})

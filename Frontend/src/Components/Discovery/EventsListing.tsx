@@ -43,10 +43,10 @@ export default function EventsListing() {
   const api = useApiListing(filters, !filters.savedOnly && !invalidDates)
   const savedApi = useApiSavedEvents(savedIds, filters.savedOnly && !invalidDates)
   const countsApi = useApiCounts(filters, !filters.savedOnly && !invalidDates && api.status !== 'error' && api.status !== 'not-found' && !api.data?.categoryCounts)
-  const samplePreview = !client || api.status === 'error' || api.status === 'not-found'
+  const samplePreview = !import.meta.env.PROD && (!client || api.status === 'error' || api.status === 'not-found')
   const savedHasApiIds = savedIds.some((id) => eventIdPattern.test(id))
   const loading = !invalidDates && (filters.savedOnly ? savedHasApiIds && savedApi.status === 'loading' : api.status === 'loading')
-  const savedCatalogue = [...events, ...(savedApi.data?.events ?? [])]
+  const savedCatalogue = [...(import.meta.env.PROD ? [] : events), ...(savedApi.data?.events ?? [])]
   const catalogue = filters.savedOnly ? savedCatalogue : samplePreview ? events : []
   const results = !filters.savedOnly && !invalidDates && api.data ? api.data : getListingResults(catalogue, filters, lang, savedIds)
   const sampleCounts = Object.fromEntries(Object.keys(categoryNames).map((category) => [category, getListingResults(catalogue, { ...filters, categories: [category as Category], page: 1 }, lang, savedIds).total]))

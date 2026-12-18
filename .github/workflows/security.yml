@@ -1,0 +1,69 @@
+name: Release checks
+on:
+  pull_request:
+  push:
+    branches: [main, dev]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [Backend, Frontend, Scanner, Performance]
+    defaults:
+      run:
+        working-directory: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - if: matrix.app == 'Backend'
+        run: |
+          npx prisma generate
+          npm run build
+          npm run test:security
+          npm run test:gate
+          node --test --require ts-node/register tests/public-cache.test.cjs
+      - if: matrix.app == 'Performance'
+        run: |
+          npm run build
+          npm test
+      - if: matrix.app == 'Frontend'
+        run: |
+          npm run build
+          npm test
+          npm run lint
+      - if: matrix.app == 'Scanner'
+        run: |
+          npx tsc --noEmit
+          npm run lint
+      - run: npm audit --omit=dev --audit-level=high
+  checkout-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      database:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_PASSWORD: local_ci_only
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: sudo apt-get update && sudo apt-get install -y redis-server
+      - working-directory: Backend
+        env:
+          QA_DATABASE_URL: postgresql://postgres:local_ci_only@127.0.0.1:5432/postgres
+        run: |
+          npm ci
+          npx prisma generate
+          node tests/integration-smoke.cjs

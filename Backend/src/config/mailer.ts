@@ -1,3 +1,4 @@
+import { alertOps } from '../utils/alerts'
 import nodemailer from 'nodemailer'
 import { env } from './env'
 import { queueEmail } from '../modules/platform/email.queue'
@@ -87,4 +88,10 @@ export const sendDeletionRequestedEmail = async (to: string, deletesAt: Date) =>
       <p>If you didn't ask for this, sign in and cancel it straight away, then change your password.</p>
     `
   })
+}
+export function notifySecurityChange(to: string, action: 'password reset' | 'password change' | 'email address change') {
+  void queueEmail({
+    to, subject: 'Hafletna account security alert',
+    html: '<p>We recorded a ' + action + ' on your account. If this was unexpected, contact support@hafletna.com immediately.</p>',
+  }).catch(() => alertOps('security_notification_failed'))
 }

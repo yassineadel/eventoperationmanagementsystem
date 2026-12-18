@@ -10,7 +10,7 @@ const root = path.resolve(__dirname, '../..')
 const backend = path.join(root, 'Backend')
 const runtime = path.join(backend, 'node_modules/.hafletna-qa')
 fs.mkdirSync(runtime, { recursive: true })
-const settings = require('dotenv').parse(fs.readFileSync(path.join(backend, '.env')))
+const settings = process.env.QA_DATABASE_URL ? { DATABASE_URL: process.env.QA_DATABASE_URL } : require('dotenv').parse(fs.readFileSync(path.join(backend, '.env')))
 const originalUrl = new URL(settings.DATABASE_URL)
 if (!['localhost', '127.0.0.1'].includes(originalUrl.hostname)) throw Error('Local database required')
 const databaseName = `hafletna_qa_${Date.now()}`
@@ -46,6 +46,10 @@ function client(ip) {
       ...(body === undefined ? {} : { body: JSON.stringify(body) }) })
     const raw = await response.text(); let value
     try { value = JSON.parse(raw) } catch { value = raw }
+    if (Array.isArray(expected)) {
+      assert.ok(expected.includes(response.status), method + ' ' + route + ' returned ' + response.status)
+      return { status: response.status, value }
+    }
     assert.equal(response.status, expected, `${method} ${route}: ${response.status} ${JSON.stringify(value).slice(0, 250)}`)
     if (response.headers.get('set-cookie')) cookie = response.headers.get('set-cookie').split(';')[0]
     return value
@@ -64,7 +68,7 @@ async function setup() {
   command(['node_modules/prisma/build/index.js', 'migrate', 'deploy'])
   command(['node_modules/ts-node/dist/bin.js', 'src/scripts/seed-venues.ts'])
   command(['node_modules/ts-node/dist/bin.js', 'src/scripts/seed-events.ts'])
-  const executable = path.join(root, 'Frontend/node_modules/.hafletna-local/redis/Redis-8.10.2-Windows-x64-msys2/redis-server.exe')
+  const executable = process.platform === 'linux' ? '/usr/bin/redis-server' : path.join(root, 'Frontend/node_modules/.hafletna-local/redis/Redis-8.10.2-Windows-x64-msys2/redis-server.exe')
   assert.ok(fs.existsSync(executable), 'Local Redis executable missing')
   redisProcess = spawn(executable, ['--bind', '127.0.0.1', '--protected-mode', 'yes', '--port', '6381', '--save', '', '--appendonly', 'no'], { cwd: runtime, windowsHide: true, stdio: 'ignore' })
   await waitFor(async () => { try { const socket = net.createConnection(6381, '127.0.0.1'); await new Promise((resolve, reject) => { socket.once('connect', resolve); socket.once('error', reject) }); socket.destroy(); return true } catch { return false } })
@@ -114,14 +118,16 @@ async function run() {
   })
   await check('Password change and password-reset flow', async () => {
     await a('POST', '/api/auth/change-password', { currentPassword: password, newPassword: changed })
+    await a('GET', '/api/auth/me', undefined, 401)
     await a('POST', '/api/auth/login', { email, password: changed })
     await a('POST', '/api/auth/forgot-password', { email })
     const code = await redis.get(`reset:${email}`)
     await a('POST', '/api/auth/reset-password', { email, code, newPassword: password })
+    await a('GET', '/api/auth/me', undefined, 401)
     await a('POST', '/api/auth/login', { email, password })
   })
   await check('Verified email change and deletion request/cancellation', async () => {
-    const nextEmail = 'qa-updated@example.test'
+    const nextEmail = 'qa-updated@example.org'
     await a('POST', '/api/auth/change-email/request', { newEmail: nextEmail })
     const me = (await a('GET', '/api/auth/me')).user
     const code = await redis.get(`email-change:${me.id}`)
@@ -138,7 +144,9 @@ async function run() {
     const second = await anonymous('GET', '/api/events?page=2'); assert.equal(second.page, 2); assert.notEqual(second.events[0].id, page.events[0].id)
     for (const sort of ['popular', 'price-low', 'price-high', 'name']) assert.equal((await anonymous('GET', `/api/events?sort=${sort}`)).sort, sort)
     assert.equal((await anonymous('GET', '/api/events?q=no-such-qa-event')).total, 0)
-    const venues = await anonymous('GET', '/api/venues'); assert.equal(venues.length, 2)
+    const venues = await anonymous('GET', '/api/venues')
+    const layouts = require('../src/modules/venues/venues.layout').loadAllLayouts()
+    assert.deepEqual(venues.map(v => v.slug).sort(), layouts.map(l => l.slug).sort())
     await anonymous('GET', '/api/venues/cairo-opera-house-small-hall/layout')
     const lookup = async (q) => (await anonymous('GET', `/api/events/${(await anonymous('GET', `/api/events?q=${encodeURIComponent(q)}`)).events[0].id}`))
     seated = await lookup('Oud & Strings Evening'); standing = await lookup('Summer Beats Festival'); free = await lookup('Food Truck Festival')
@@ -197,25 +205,32 @@ async function run() {
   })
   await check('Refund quote, request and duplicate-request protection', async () => {
     const quote = await a('GET', `/api/tickets/${otherTicket.id}/refund-quote`); assert.equal(quote.eligible, true)
-    const request = await a('POST', `/api/tickets/${otherTicket.id}/refund`, { reason: 'QA test request' }, 201); assert.equal(request.status, 'SUBMITTED')
+    const results = await Promise.all(['First', 'Second'].map(reason =>
+      a('POST', `/api/tickets/${otherTicket.id}/refund`, { reason }, [201, 400])))
+    assert.deepEqual(results.map(r => r.status).sort(), [201, 400])
+    assert.equal(results.find(r => r.status === 201).value.status, 'SUBMITTED')
     await a('POST', `/api/tickets/${otherTicket.id}/refund`, { reason: 'Duplicate' }, 400)
   })
   await check('Transfer rejects self, missing recipients, pending refunds and a fourth transfer', async () => {
     await b('POST', `/api/tickets/${paidTicket.id}/transfer`, { email: 'qa-recipient@example.test' }, 400)
     await b('POST', `/api/tickets/${paidTicket.id}/transfer`, { email: 'not-registered@example.test' }, 404)
     await a('POST', `/api/tickets/${otherTicket.id}/transfer`, { email: 'qa-recipient@example.test' }, 400)
-    await b('POST', `/api/tickets/${paidTicket.id}/transfer`, { email: 'qa-updated@example.test' })
+    await b('POST', `/api/tickets/${paidTicket.id}/transfer`, { email: 'qa-updated@example.org' })
     const final = await a('POST', `/api/tickets/${paidTicket.id}/transfer`, { email: 'qa-recipient@example.test' })
     assert.equal(final.transferCount, 3); assert.equal(final.transfersLeft, 0)
-    await b('POST', `/api/tickets/${paidTicket.id}/transfer`, { email: 'qa-updated@example.test' }, 400)
+    await b('POST', `/api/tickets/${paidTicket.id}/transfer`, { email: 'qa-updated@example.org' }, 400)
     assert.equal((await b('GET', `/api/tickets/${paidTicket.id}`)).transferCount, 3)
   })
   await check('Seated inventory rejects double holds and preserves seat identity', async () => {
     const layout = await anonymous('GET', '/api/venues/cairo-opera-house-small-hall/layout'); const seat = layout.sections[0].rows[0].seats[0]
-    const held = await a('POST', '/api/inventory/holds', { eventId: seated.id, seatIds: [seat.id] }, 201)
-    await b('POST', '/api/inventory/holds', { eventId: seated.id, seatIds: [seat.id] }, 409)
-    assert.equal((await a('GET', `/api/orders/cart?eventId=${seated.id}`)).lines[0].holdId, held.holds[0].id)
-    await a('DELETE', `/api/inventory/holds/${held.holds[0].id}`)
+    const attempts = await Promise.all([a, b].map(client =>
+      client('POST', '/api/inventory/holds', { eventId: seated.id, seatIds: [seat.id] }, [201, 409])))
+    assert.deepEqual(attempts.map(r => r.status).sort(), [201, 409])
+    const winner = attempts.findIndex(r => r.status === 201)
+    const owner = [a, b][winner]
+    const holdId = attempts[winner].value.holds[0].id
+    assert.equal((await owner('GET', `/api/orders/cart?eventId=${seated.id}`)).lines[0].holdId, holdId)
+    await owner('DELETE', `/api/inventory/holds/${holdId}`)
   })
   await check('Ticket limit and invalid quantities are rejected without adding holds', async () => {
     const body = { eventId: free.id, ticketCategoryId: free.ticketCategories[0].id }
@@ -245,7 +260,8 @@ async function run() {
   await check('Lost payment confirmation is recovered by reconciliation', async () => {
     const created = await checkout(standing)
     await a('POST', `/api/payments/simulator/${created.payment.providerTxId}`, { outcome: 'success_lost' })
-    assert.equal((await a('GET', `/api/orders/${created.order.id}`)).status, 'PENDING')
+    // Reading through the API reconciles immediately. Inspect storage before running the worker.
+    assert.equal((await prisma.order.findUniqueOrThrow({ where: { id: created.order.id } })).status, 'PENDING')
     await prisma.order.update({ where: { id: created.order.id }, data: { createdAt: new Date(Date.now() - 180_000) } })
     await require('../src/modules/payments/payments.service').reconcilePayments()
     assert.equal((await a('GET', `/api/orders/${created.order.id}`)).status, 'PAID')

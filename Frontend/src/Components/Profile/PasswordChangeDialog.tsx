@@ -31,6 +31,7 @@ export default function PasswordChangeDialog({ onClose, onComplete }: { onClose:
     }
     void action.run((signal) => profileApi.changePassword(current, password, signal), () => {
       setCurrent(''); setPassword(''); setConfirm(''); onComplete()
+      window.location.replace('/login')
     })
   }
 

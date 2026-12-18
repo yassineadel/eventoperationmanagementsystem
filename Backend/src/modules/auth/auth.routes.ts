@@ -35,7 +35,7 @@ import {
   requestDeletionHandler,
   cancelDeletionHandler,
 } from './auth.controller'
-import { protect } from '../../middleware/auth.middleware'
+import { protect, verifyFactor } from '../../middleware/auth.middleware'
 
 const router = Router()
 
@@ -44,6 +44,7 @@ router.post('/verify-email', authLimiter, validate(verifyEmailSchema), verify)
 router.post('/login', authLimiter, validate(loginSchema), login)
 router.post('/forgot-password', emailLimiter, validate(forgotPasswordSchema), forgotPasswordHandler)
 router.post('/reset-password', authLimiter, validate(resetPasswordSchema), resetPasswordHandler)
+router.post('/verify-factor', authLimiter, verifyFactor)
 router.post('/logout', logout)
 
 const google = googleState(env.NODE_ENV === 'production')

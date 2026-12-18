@@ -1,17 +1,18 @@
 // Calls to the backend's admin API (/api/admin). Everything the console shows comes from here,
 // so every page reflects the database; every change is sent here and the page reloads from it.
-import { API_URL, ApiError } from '../../lib/api'
+import { API_URL, ApiError, authenticatedFetch } from '../../lib/api'
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
   let res: Response
   try {
-    res = await fetch(`${API_URL}/api/admin${path}`, {
+    res = await authenticatedFetch(`${API_URL}/api/admin${path}`, {
       method,
       credentials: 'include',
       headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
       body: body === undefined ? undefined : JSON.stringify(body),
     })
-  } catch {
+  } catch (error) {
+    if (error instanceof ApiError) throw error
     throw new ApiError('Cannot reach the server. Check that the backend is running.', 0)
   }
   const data = await res.json().catch(() => ({}))

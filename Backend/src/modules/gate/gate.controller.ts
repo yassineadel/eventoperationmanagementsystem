@@ -26,7 +26,7 @@ export const loginHandler = async (req: Request, res: Response) => {
       res.status(400).json({ message: 'Username and password are required' })
       return
     }
-    const result = await login(username, password)
+    const result = await login(username, password, req.get('X-Device-Id'))
     res.json(result)
   } catch (error) {
     if (error instanceof GateError) {

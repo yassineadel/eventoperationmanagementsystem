@@ -123,6 +123,6 @@ export default function RefundRequest() {
   const { state } = useTickets()
   const { lang } = usePreferences()
   const t = lang === 'ar' ? ar : en
-  const ticket = state.tickets.find((candidate) => candidate.id === ticketId)
+  const ticket = import.meta.env.PROD ? undefined : state.tickets.find((candidate) => candidate.id === ticketId)
   return ticket ? <RefundContent key={ticket.id} ticket={ticket} /> : <TicketShell title={t.title} lead={t.lead} eyebrow={t.eyebrow}><TicketEmpty title={t.missingTitle} lead={t.missingLead} /></TicketShell>
 }

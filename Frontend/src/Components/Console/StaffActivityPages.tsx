@@ -13,6 +13,7 @@ type Staff = {
 
 export function StaffPage() {
   const { data, error, loading, reload } = useLoad(() => api.get<Staff[]>('/staff'), [])
+  const devices = useLoad(() => api.get<{ id: string; isActive: boolean; lastSeenAt: string; deactivatedAt: string | null }[]>('/devices'), [])
   const lookups = useLoad(() => api.get<Lookups>('/lookups'), [])
   const { run } = useAction()
   const [creating, setCreating] = useState(false)
@@ -27,6 +28,18 @@ export function StaffPage() {
   return <>
     <PageHeader title="Gate staff" sub="Accounts for the scanner app at the doors. A scanner only sees the events you assign to them."
       actions={<button className="cx-btn is-primary" onClick={() => setCreating(true)}>+ New staff account</button>} />
+    <Card title="Scanner devices" actions={<button className="cx-btn is-small" onClick={devices.reload}>Refresh</button>}>
+      <p>Match the reference shown on the phone before activation. Offline phones receive revocations when they reconnect.</p>
+      {devices.error && <ErrorBox error={devices.error} retry={devices.reload} />}
+      {devices.data?.map(d => <div key={d.id} className="cx-list-row">
+        <span className="cx-mono">{d.id.slice(0, 12)}</span>
+        <span>{d.isActive ? 'Active' : d.deactivatedAt ? 'Revoked' : 'Pending'} ? {d.lastSeenAt && ago(d.lastSeenAt)}</span>
+        <button className="cx-btn is-small" onClick={() => {
+          if (window.confirm((d.isActive ? 'Revoke ' : 'Activate ') + d.id.slice(0, 12) + '?'))
+            void run(() => api.patch('/devices/' + d.id, { isActive: !d.isActive }), 'Device updated', devices.reload)
+        }}>{d.isActive ? 'Revoke' : 'Activate'}</button>
+      </div>)}
+    </Card>
     {error && <ErrorBox error={error} retry={reload} />}
     {loading && !data ? <Loading /> : data && (data.length ? <div className="cx-grid cx-grid-2">{data.map((s) => <Card key={s.id} title={<span style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
       <span className="cx-avatar">{s.fullName.charAt(0)}</span>{s.fullName} <Badge value={s.role} label={s.role === 'APP_ADMIN' ? 'Gate admin' : 'Scanner'} />{s.isBlocked && <Badge value="BLOCKED" />}</span>}

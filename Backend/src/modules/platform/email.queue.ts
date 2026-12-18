@@ -16,6 +16,6 @@ export const queueEmail = (email: EmailJob) =>
   emailQueue.add('send', email, {
     attempts: 5, // try up to 5 times (NFR-10)
     backoff: { type: 'exponential', delay: 10_000 }, // wait 10s, 20s, 40s, 80s between tries
-    removeOnComplete: 1000, // keep only the last 1000 sent jobs
-    removeOnFail: false, // keep failed jobs: this is the dead-letter list
+    removeOnComplete: true,
+    removeOnFail: { age: 86400, count: 100 },
   })

@@ -1,3 +1,4 @@
+import { alertOps } from '../../utils/alerts'
 import { Worker } from 'bullmq'
 import { createEmailRedis } from './email.redis'
 import { env } from '../../config/env'
@@ -20,17 +21,10 @@ export const startEmailWorker = () => {
     { connection, drainDelay: 30 },
   )
 
-  worker.on('completed', (job) => {
-    console.log(`Email sent to ${job.data.to} (try ${job.attemptsMade})`)
-  })
-
-  worker.on('failed', (job, err) => {
-    if (!job) return
-    const tries = job.opts.attempts ?? 1
-    if (job.attemptsMade < tries) {
-      console.warn(`Email to ${job.data.to} failed (try ${job.attemptsMade}/${tries}), retrying: ${err.message}`)
-    } else {
-      console.error(`Email to ${job.data.to} failed ${tries} times, moved to the failed list: ${err.message}`)
+  worker.on('error', () => alertOps('email_worker_error'))
+  worker.on('failed', job => {
+    if (!job || job.attemptsMade >= (job.opts.attempts ?? 1)) {
+      alertOps('email_delivery_failed')
     }
   })
 }

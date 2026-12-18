@@ -84,7 +84,7 @@ export function EventDetailContent({ event, details }: { event: Event; details: 
 
 export default function EventDetail() {
   const { eventId = '' } = useParams()
-  const sample = events.find((event) => event.id === eventId)
+  const sample = import.meta.env.PROD ? undefined : events.find((event) => event.id === eventId)
   const api = useApiEvent(eventId, !sample)
   const { lang } = usePreferences()
   const t = discoveryStrings[lang], a = apiStrings[lang]

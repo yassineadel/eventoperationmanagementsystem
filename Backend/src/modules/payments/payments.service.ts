@@ -1,3 +1,4 @@
+import { alertOps } from '../../utils/alerts'
 import prisma from '../../config/db'
 import { env } from '../../config/env'
 import { convertOrderHolds, releaseOrderHolds } from '../inventory/inventory.service'
@@ -196,7 +197,7 @@ export const startPaymentWorker = (intervalMs = 30_000) => {
     if (running) return
     running = true
     reconcilePayments()
-      .catch((e) => console.error('Payment reconciliation failed:', e))
+      .catch(() => alertOps('payment_reconciliation_failed'))
       .finally(() => { running = false })
   }, intervalMs)
   timer.unref()

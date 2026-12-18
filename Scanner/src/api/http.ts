@@ -46,6 +46,7 @@ export function setSignedOutHandler(handler: ((reason: string) => void) | null) 
 
 // One HTTP request. Returns the JSON body, or throws ApiError / NetworkError.
 async function request<T>(path: string, init: RequestInit = {}, timeoutMs = TIMEOUT_MS): Promise<T> {
+  if (process.env.NODE_ENV === 'production' && !BASE?.startsWith('https://')) throw new Error('Scanner requires HTTPS');
   if (!BASE) throw new Error('EXPO_PUBLIC_API_URL is not set in Scanner/.env');
 
   // Give up after timeoutMs
@@ -81,7 +82,7 @@ const bearer = (token: string) => ({ Authorization: `Bearer ${token}` });
  */
 async function authed<T>(token: string, path: string, init: RequestInit = {}, timeoutMs = TIMEOUT_MS): Promise<T> {
   try {
-    return await request<T>(path, { ...init, headers: { ...init.headers, ...bearer(token) } }, timeoutMs);
+    return await request<T>(path, { ...init, headers: { ...init.headers, ...bearer(token), 'X-Device-Id': await getDeviceId() } }, timeoutMs);
   } catch (e) {
     if (e instanceof ApiError && (e.status === 401 || e.status === 403)) {
       const loginProblem = e.status === 401 ? e : await checkLogin(token);
@@ -108,14 +109,14 @@ async function checkLogin(token: string): Promise<ApiError | null> {
 export async function httpLogin(username: string, password: string): Promise<LoginResult> {
   return request<LoginResult>('/api/gate/login', {
     method: 'POST',
-    headers: json,
+    headers: { ...json, 'X-Device-Id': await getDeviceId() },
     body: JSON.stringify({ username, password }),
   });
 }
 
 // GET /api/gate/me: who is logged in. Used on start-up to check the saved login.
 export async function httpGetMe(token: string): Promise<Staff> {
-  const { staff } = await request<{ staff: Staff }>('/api/gate/me', { headers: bearer(token) });
+  const { staff } = await request<{ staff: Staff }>('/api/gate/me', { headers: { ...bearer(token), 'X-Device-Id': await getDeviceId() } });
   return staff;
 }
 

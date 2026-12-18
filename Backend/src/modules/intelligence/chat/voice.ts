@@ -25,6 +25,7 @@ import { ARABIC, linksFor, topicOf } from './chat.service'
 import { eventFacts } from './event-facts'
 import { recordMood, type Mood } from './mood'
 import { voicePrompt, type Asker } from './prompt'
+import { chatRole } from './privacy'
 import { chatToolsFor, newToolContext, runChatTool } from './tools'
 
 export const VOICE_PATH = '/api/assistant/voice'
@@ -50,7 +51,7 @@ export const issueVoiceTicket = (user?: { id: string; role: string }) => {
   if (!isLlmConfigured()) throw new AssistantUnavailableError()
   const now = Date.now()
   for (const [id, t] of tickets) if (t.expires <= now) tickets.delete(id)
-  const asker: Asker = !user ? 'visitor' : user.role === 'USER' ? 'customer' : 'admin'
+  const asker: Asker = chatRole(user)
   const ticket = crypto.randomBytes(24).toString('base64url')
   tickets.set(ticket, { asker, userId: asker === 'customer' ? user!.id : undefined, expires: now + TICKET_TTL_MS })
   return { ticket, expiresInSeconds: TICKET_TTL_MS / 1000, maxMinutes: MAX_SESSION_MS / 60_000 }
@@ -225,8 +226,8 @@ const runConversation = (ws: WebSocket, ticket: Ticket, ip: string, history: His
           lastActivity = Date.now()
           endExchange()
         },
-        onClose: (reason) => {
-          console.warn(`[intelligence] voice conversation ended: ${reason}`)
+        onClose: () => {
+          console.warn('[intelligence] voice conversation ended')
           finish('unavailable')
         },
       },
@@ -239,8 +240,8 @@ const runConversation = (ws: WebSocket, ticket: Ticket, ip: string, history: His
       voice = session
       send(ws, { type: 'ready', maxMinutes: MAX_SESSION_MS / 60_000 })
     })
-    .catch((error: unknown) => {
-      console.error('[intelligence] could not start a voice conversation:', error instanceof Error ? error.message : error)
+    .catch(() => {
+      console.error('[intelligence] could not start a voice conversation')
       send(ws, { type: 'error', message: 'Voice chat is not available right now. Please type your question instead.' })
       finish('unavailable')
     })
@@ -264,6 +265,7 @@ export const attachVoice = (server: Server) => {
     const url = new URL(req.url ?? '/', 'http://localhost')
     if (url.pathname !== VOICE_PATH) return refuse(socket, '404 Not Found')
     // Only our own website may open it (blocks other sites from using a visitor's browser)
+    if (env.NODE_ENV === 'production' && req.headers['x-forwarded-proto'] !== 'https') return refuse(socket, '403 Forbidden')
     if (req.headers.origin !== new URL(env.FRONTEND_URL).origin) return refuse(socket, '403 Forbidden')
     const ticket = takeTicket(url.searchParams.get('ticket'))
     if (!ticket) return refuse(socket, '401 Unauthorized')

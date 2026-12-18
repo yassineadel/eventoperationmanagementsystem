@@ -6,6 +6,7 @@
  *   model cannot reach anyone else's account.
  * None of them changes anything.
  */
+import { privateRecordsAllowed } from './privacy'
 import type { ToolDeclaration, ToolRunner } from '../llm'
 import { EVENT_CATEGORIES, eventFacts, recommendEvents, searchEvents, venueDetails, type EventSearch } from './event-facts'
 import { myOrders, myRefundQuote, myRefunds, myTickets } from './my-account'
@@ -136,7 +137,7 @@ const accountTools: ToolDeclaration[] = [
 
 /** The functions offered for this question: account functions to customers, admin functions to administrators */
 export const chatToolsFor = (asker: 'customer' | 'admin' | 'visitor'): ToolDeclaration[] =>
-  asker === 'customer' ? [...publicTools, ...accountTools] : asker === 'admin' ? [...publicTools, ...adminTools] : publicTools
+  !privateRecordsAllowed() ? publicTools : asker === 'customer' ? [...publicTools, ...accountTools] : asker === 'admin' ? [...publicTools, ...adminTools] : publicTools
 
 /**
  * Runs the chat model's function calls. `userId` is the signed-in customer and `isAdmin` whether an
@@ -196,12 +197,14 @@ export const runChatTool = (context: ToolContext, userId?: string, isAdmin = fal
 
   if (ADMIN_TOOL_NAMES.has(name)) {
     if (!isAdmin) return { error: 'Only administrators can use this.' }
+    if (!privateRecordsAllowed()) return { error: 'Private record access is disabled.' }
     return runAdminTool(name, args, context.admin)
   }
 
   // Account functions: only for the signed-in user, and only ever their own account
   if (['get_my_tickets', 'get_my_orders', 'get_my_refunds', 'check_refund'].includes(name)) {
     if (!userId) return { error: 'The user is not signed in. Ask them to sign in to see their own tickets, orders and refunds.' }
+    if (!privateRecordsAllowed()) return { error: 'Private record access is disabled.' }
     context.usedAccount = true
     if (name === 'get_my_tickets') {
       const result = await myTickets(userId)

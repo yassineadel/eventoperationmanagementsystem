@@ -4,7 +4,7 @@ import { AuthError } from './auth.error'
 import crypto from 'crypto'
 import prisma from '../../config/db'
 import redis from '../../config/redis'
-import { sendVerificationEmail, sendPasswordResetEmail, sendEmailChangeCode, sendDeletionRequestedEmail } from '../../config/mailer'
+import { notifySecurityChange, sendVerificationEmail, sendPasswordResetEmail, sendEmailChangeCode, sendDeletionRequestedEmail } from '../../config/mailer'
 import { env } from '../../config/env'
 
 const JWT_SECRET = env.JWT_SECRET
@@ -114,12 +114,13 @@ export const loginUser = async (email: string, password: string) => {
       email: true,
       role: true,
       isBlocked: true,
+      isSynthetic: true,
       passwordHash: true,   // needed to compare, stripped before returning
     },
   })
 
   // Google-only accounts have no password
-  if (!user || !user.passwordHash) throw new AuthError('Invalid credentials')
+  if (!user || !user.passwordHash || (env.NODE_ENV === 'production' && user.isSynthetic)) throw new AuthError('Invalid credentials')
 
   const isMatch = await bcrypt.compare(password, user.passwordHash)
   if (!isMatch) throw new AuthError('Invalid credentials')
@@ -130,7 +131,7 @@ export const loginUser = async (email: string, password: string) => {
   }
 
   // Separate the hash from everything else
-  const { passwordHash, isBlocked, ...safeUser } = user
+  const { passwordHash, isBlocked, isSynthetic, ...safeUser } = user
 
   const token = signWebsiteSession(user, JWT_SECRET)
 
@@ -188,6 +189,7 @@ export const resetPassword = async (email: string, code: string, newPassword: st
     data: { passwordHash }
   })
 
+  notifySecurityChange(email, 'password reset')
   // Delete the code and attempt counter from Redis
   await redis.del(`reset:${email}`)
   await redis.del(attemptKey)
@@ -264,6 +266,7 @@ export const changePassword = async (userId: string, currentPassword: string, ne
   const passwordHash = await bcrypt.hash(newPassword, 10)
   await prisma.user.update({ where: { id: userId }, data: { passwordHash } })
 
+  notifySecurityChange(user.email, 'password change')
   return { message: 'Password changed successfully' }
 }
 
@@ -300,12 +303,14 @@ export const verifyEmailChange = async (userId: string, code: string) => {
   const taken = await prisma.user.findUnique({ where: { email: newEmail } })
   if (taken) throw new AuthError('Email already in use')
 
+  const previous = await prisma.user.findUniqueOrThrow({ where: { id: userId }, select: { email: true } })
   const user = await prisma.user.update({
     where: { id: userId },
     data: { email: newEmail },
     select: { id: true, fullName: true, email: true, phone: true, role: true },
   })
 
+  notifySecurityChange(previous.email, 'email address change')
   // The code is used up
   await redis.del(`email-change:${userId}`)
   return { user: { ...user, emailVerified: true } }

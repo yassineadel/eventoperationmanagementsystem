@@ -1,3 +1,4 @@
+import { env } from '../../config/env'
 import { Router } from 'express'
 import { config, simulate, stripeWebhook } from './payments.controller'
 import { protect, restrictTo } from '../../middleware/auth.middleware'
@@ -11,6 +12,6 @@ router.get('/config', config)
 router.post('/stripe/webhook', stripeWebhook)
 
 // POST /api/payments/simulator/:providerTxId - development only
-router.post('/simulator/:providerTxId', protect, restrictTo('USER'), simulate)
+if (env.NODE_ENV !== 'production' && env.PAYMENT_PROVIDER === 'simulator') router.post('/simulator/:providerTxId', protect, restrictTo('USER'), simulate)
 
 export default router

@@ -126,3 +126,21 @@ for (const project of ['Backend', 'Frontend', 'Scanner']) {
     }
   })
 }
+
+test('production requires matching Stripe keys, encrypted connections and distinct MFA secrets', () => {
+  const { envSchema } = require('../src/config/env.schema')
+  const database = 'postgresql://example.test/app?sslmode=require&sslaccept=strict'
+  const valid = {
+    NODE_ENV: 'production', DATABASE_URL: database, DIRECT_URL: database, REDIS_URL: 'rediss://example.test',
+    FRONTEND_URL: 'https://example.test', GOOGLE_CALLBACK_URL: 'https://example.test/callback',
+    GOOGLE_CLIENT_ID: 'test', GOOGLE_CLIENT_SECRET: 'test', JWT_SECRET: randomBytes(32).toString('hex'),
+    MAIL_USER: 'test@example.org', MAIL_PASS: 'dummy', PAYMENT_PROVIDER: 'stripe',
+    STRIPE_SECRET_KEY: 'sk_test_dummy', STRIPE_PUBLISHABLE_KEY: 'pk_test_dummy', STRIPE_WEBHOOK_SECRET: 'whsec_dummy',
+  }
+  assert.equal(envSchema.safeParse(valid).success, true)
+  for (const change of [
+    { PAYMENT_PROVIDER: 'simulator' }, { STRIPE_SECRET_KEY: 'sk_live_dummy' }, { STRIPE_WEBHOOK_SECRET: undefined },
+    { DATABASE_URL: 'postgresql://example.test/app' }, { REDIS_URL: 'redis://example.test' },
+    { FRONTEND_URL: 'http://example.test' }, { MFA_SECRETS: JSON.stringify({ [randomUUID()]: 'A'.repeat(32), [randomUUID()]: 'A'.repeat(32) }) },
+  ]) assert.equal(envSchema.safeParse({ ...valid, ...change }).success, false)
+})

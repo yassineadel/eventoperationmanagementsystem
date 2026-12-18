@@ -1,8 +1,19 @@
 import { env } from '../config/env'
 import { rateLimit } from 'express-rate-limit'
+import { RedisStore } from 'rate-limit-redis'
+import redis from '../config/redis'
+
+function sharedStore(name: string) {
+  if (env.NODE_ENV !== 'production') return {}
+  return { store: new RedisStore({
+    prefix: 'hafletna:limit:' + name + ':',
+    sendCommand: (command, ...args) => redis.call(command, ...args) as Promise<string | number | (string | number)[]>,
+  }) }
+}
 
 /** For endpoints an attacker would brute-force: 10 tries per 15 min per IP */
 export const authLimiter = rateLimit({
+  ...sharedStore('authLimiter'),
   windowMs: 15 * 60 * 1000,
   limit: 10,
   standardHeaders: 'draft-7',
@@ -15,6 +26,7 @@ export const authLimiter = rateLimit({
  * Successful logins don't count, so scanners sharing one venue IP don't lock each other out.
  */
 export const gateLoginLimiter = rateLimit({
+  ...sharedStore('gateLoginLimiter'),
   windowMs: 15 * 60 * 1000,
   limit: 10,
   skipSuccessfulRequests: true,
@@ -28,6 +40,7 @@ export const gateLoginLimiter = rateLimit({
  * not per IP, because many scanners at one venue can share one IP. Counts by req.gate.staffId, so it must run after protectGate.
  */
 export const scanLimiter = rateLimit({
+  ...sharedStore('scanLimiter'),
   windowMs: 60 * 1000,
   limit: 1000,
   keyGenerator: (req) => req.gate!.staffId,
@@ -38,6 +51,7 @@ export const scanLimiter = rateLimit({
 
 /** For endpoints that send real emails: 3 per hour per IP */
 export const emailLimiter = rateLimit({
+  ...sharedStore('emailLimiter'),
   windowMs: 60 * 60 * 1000,
   limit: 3,
   standardHeaders: 'draft-7',
@@ -51,6 +65,7 @@ export const emailLimiter = rateLimit({
  * visitor from using up everyone's quota.
  */
 export const assistantLimiter = rateLimit({
+  ...sharedStore('assistantLimiter'),
   windowMs: 60 * 1000,
   limit: 10,
   standardHeaders: 'draft-7',
@@ -61,6 +76,7 @@ export const assistantLimiter = rateLimit({
 /** Everything else. Development allows more: one person clicking through the admin console and the
  *  website on localhost shares a single IP and would otherwise hit the limit while testing. */
 export const generalLimiter = rateLimit({
+  ...sharedStore('generalLimiter'),
   windowMs: 15 * 60 * 1000,
   limit: env.NODE_ENV === 'production' ? 300 : 3000,
   // Load tests from Performance/ come from one IP; never skipped in production
