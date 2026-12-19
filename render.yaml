@@ -24,7 +24,7 @@ services:
         value: "2"
       # Render's free plan blocks ports 25, 465 and 587, so Gmail can't be used directly
       - key: MAIL_HOST
-        value: smtp-relay.brevo.com
+        value: in-v3.mailjet.com
       - key: MAIL_PORT
         value: "2525"
       - key: PAYMENT_PROVIDER

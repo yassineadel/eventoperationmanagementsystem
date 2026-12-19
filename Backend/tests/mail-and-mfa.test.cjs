@@ -37,6 +37,20 @@ test('MAIL_FROM must be an email address, and an empty line counts as not set', 
   assert.equal(MAIL_FROM.safeParse('Hafletna').success, false)
 })
 
+test('a login that is not an email needs MAIL_FROM', () => {
+  const problems = (change) => {
+    const result = envSchema.safeParse({
+      DATABASE_URL: 'postgresql://example.test/app', DIRECT_URL: 'postgresql://example.test/app', REDIS_URL: 'redis://example.test',
+      JWT_SECRET: 'x'.repeat(32), GOOGLE_CLIENT_ID: 'test', GOOGLE_CLIENT_SECRET: 'test', GOOGLE_CALLBACK_URL: 'http://example.test/callback',
+      MAIL_PASS: 'dummy', ...change,
+    })
+    return result.success ? [] : result.error.issues.map((issue) => issue.path.join('.'))
+  }
+  assert.deepEqual(problems({ MAIL_USER: 'login@example.test' }), [])
+  assert.deepEqual(problems({ MAIL_USER: 'api-key', MAIL_FROM: 'hello@example.test' }), [])
+  assert.deepEqual(problems({ MAIL_USER: 'api-key' }), ['MAIL_FROM'])
+})
+
 test('saved authenticator secrets keep other admins and are accepted by the server', (t) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hafletna-mfa-'))
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }))

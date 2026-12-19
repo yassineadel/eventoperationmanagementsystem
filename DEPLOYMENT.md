@@ -1,7 +1,7 @@
 # Deploy Hafletna for free (Render + Vercel)
 
 A free deployment for demos and testing: the API on **Render**, the website on **Vercel**, Redis on
-**Upstash**, email through **Brevo**, and the current Supabase dev database. Payments run in **Stripe test mode**, so no real
+**Upstash**, email through **Mailjet**, and the current Supabase dev database. Payments run in **Stripe test mode**, so no real
 money is taken.
 
 ```
@@ -20,8 +20,8 @@ the cookie).
 |---|---|---|
 | Render free web service | Sleeps after 15 minutes without requests | The first visit after a quiet spell takes about a minute. Background jobs (reservation expiry, emails) pause while it sleeps and catch up when it wakes. |
 | Vercel Hobby | Personal, non-commercial use | Nothing for a demo. |
-| Render free, email | Ports 25, 465 and 587 are blocked | Gmail can't be used directly, so email goes through Brevo on port 2525. |
-| Brevo free plan | 300 emails a day | Codes, tickets and invitations all count. Sending 150 invitations uses half a day's allowance. |
+| Render free, email | Ports 25, 465 and 587 are blocked | Gmail can't be used directly, so email goes through Mailjet on port 2525. |
+| Mailjet free plan | 200 emails a day | Codes, tickets and invitations all count. Sending 150 invitations leaves only 50 for everything else that day. |
 | Upstash free Redis | A monthly command allowance | Check the usage page in Upstash after a few days. The background queues use Redis even when idle. |
 | Supabase (current dev DB) | Pool of 15 connections, shared | Render uses 5, which leaves 10 for your laptop, Zeyad and the seed scripts. |
 
@@ -52,15 +52,16 @@ DIRECT_URL   = postgresql://postgres.PROJECT_REF:PASSWORD@aws-0-REGION.pooler.su
 The database is already migrated. Render runs `prisma migrate deploy` on every start, which only
 applies migrations that are new.
 
-## 3. Email on Brevo
+## 3. Email on Mailjet
 
-1. Create a free account at brevo.com.
-2. Under **Senders**, add the address guests should see (your Gmail address works for a demo) and open
-   the confirmation email Brevo sends to it.
-3. Under **SMTP & API → SMTP**, copy the **login** and create an **SMTP key** (not an API key).
+1. Create a free account at mailjet.com.
+2. In the account settings, under **Sender addresses**, add the address guests should see (your Gmail
+   address works for a demo) and open the confirmation email Mailjet sends to it.
+3. In the account settings, under **API keys**, copy the **API key** and the **secret key**. They are
+   the login and password for sending mail. The secret key may be shown only once.
 
 Mail sent from a Gmail address through another service can land in spam. Before a real launch, use an
-address on your own domain and verify that domain in Brevo.
+address on your own domain and verify that domain in Mailjet.
 
 ## 4. Authenticator codes for admins (required in production)
 
@@ -99,7 +100,7 @@ Stripe dashboard (**test mode**) → Developers → Webhooks → Add endpoint:
 | `DATABASE_URL`, `DIRECT_URL` | From step 2 |
 | `REDIS_URL` | From step 1 (`rediss://...`) |
 | `MAIL_FROM` | The sender address you confirmed in step 3 |
-| `MAIL_USER`, `MAIL_PASS` | The Brevo SMTP login and SMTP key from step 3 |
+| `MAIL_USER`, `MAIL_PASS` | The Mailjet API key (`MAIL_USER`) and secret key (`MAIL_PASS`) from step 3 |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | As in your local `.env` |
 | `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY` | Your Stripe **test** keys (`sk_test_...`, `pk_test_...`) |
 | `STRIPE_WEBHOOK_SECRET` | From step 5 |
