@@ -31,10 +31,11 @@ export const envSchema = z.object({
   REDIS_URL: z.url(),
   JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
   JWT_EXPIRES_IN: z.string().default('15m'),
-  MAIL_USER: z.email(),
+  // The mail login: an email address for Gmail, an API key for services such as Mailjet
+  MAIL_USER: z.string().trim().min(1),
   MAIL_PASS: z.string().min(1),
-  // The address guests see, when it differs from the login. Email services such as Brevo sign in with
-  // a login of their own. Empty: MAIL_USER is used.
+  // The address guests see, when it differs from the login. Required when the
+  // login is not an email address. Empty: MAIL_USER is used.
   MAIL_FROM: z.string().optional().transform((v) => v?.trim() || undefined).pipe(z.email().optional()),
   // Optional SMTP relay, including a local development inbox. Gmail remains the default.
   MAIL_HOST: z.string().min(1).optional(),
@@ -104,4 +105,7 @@ export const envSchema = z.object({
 }).refine(
   (e) => e.PAYMENT_PROVIDER !== 'stripe' || (e.STRIPE_SECRET_KEY && e.STRIPE_WEBHOOK_SECRET),
   { message: 'PAYMENT_PROVIDER=stripe needs STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET', path: ['PAYMENT_PROVIDER'] },
+).refine(
+  (e) => e.MAIL_FROM || z.email().safeParse(e.MAIL_USER).success,
+  { message: 'Set MAIL_FROM to the sender address when MAIL_USER is not an email address', path: ['MAIL_FROM'] },
 )
