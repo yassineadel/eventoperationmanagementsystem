@@ -1,5 +1,4 @@
 import prisma from '../../config/db'
-import { env } from '../../config/env'
 import { transporter } from '../../config/mailer'
 import { qrTable, venueMapLink } from '../tickets/ticket-mail'
 import { getVenueCategories, invitationAreaOf } from '../venues/venues.service'
@@ -45,7 +44,6 @@ export const sendInvitationEmail = async (invitationId: string) => {
         <td style="padding:7px 0;color:${MIDNIGHT};font-size:15px;font-weight:bold">${value}</td></tr>`
 
   await send({
-    from: `"Hafletna" <${env.MAIL_USER}>`,
     to: inv.guestEmail,
     subject: `You're invited to ${event.name}`,
     text: `Dear ${inv.guestName},

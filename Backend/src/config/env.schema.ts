@@ -33,6 +33,9 @@ export const envSchema = z.object({
   JWT_EXPIRES_IN: z.string().default('15m'),
   MAIL_USER: z.email(),
   MAIL_PASS: z.string().min(1),
+  // The address guests see, when it differs from the login. Email services such as Brevo sign in with
+  // a login of their own. Empty: MAIL_USER is used.
+  MAIL_FROM: z.string().optional().transform((v) => v?.trim() || undefined).pipe(z.email().optional()),
   // Optional SMTP relay, including a local development inbox. Gmail remains the default.
   MAIL_HOST: z.string().min(1).optional(),
   MAIL_PORT: z.coerce.number().int().min(1).max(65535).default(587),

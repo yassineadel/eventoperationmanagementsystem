@@ -22,6 +22,11 @@ services:
       # Vercel passes /api through to Render, so two proxies stand in front of the API
       - key: TRUST_PROXY_HOPS
         value: "2"
+      # Render's free plan blocks ports 25, 465 and 587, so Gmail can't be used directly
+      - key: MAIL_HOST
+        value: smtp-relay.brevo.com
+      - key: MAIL_PORT
+        value: "2525"
       - key: PAYMENT_PROVIDER
         value: stripe
       - key: JWT_EXPIRES_IN
@@ -40,6 +45,8 @@ services:
       - key: DIRECT_URL
         sync: false
       - key: REDIS_URL
+        sync: false
+      - key: MAIL_FROM
         sync: false
       - key: MAIL_USER
         sync: false

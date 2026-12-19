@@ -4,15 +4,18 @@ import { env } from './env'
 import { queueEmail } from '../modules/platform/email.queue'
 
 // An explicit SMTP host supports local mail testing; existing Gmail setups still work.
+// The sender is set here once, for every email.
 export const transporter = nodemailer.createTransport(env.MAIL_HOST ? {
   host: env.MAIL_HOST,
   port: env.MAIL_PORT,
   secure: env.MAIL_SECURE,
+  // never send the login or a guest's QR code unencrypted (a local test inbox has no login)
+  requireTLS: env.MAIL_AUTH && !env.MAIL_SECURE,
   ...(env.MAIL_AUTH ? { auth: { user: env.MAIL_USER, pass: env.MAIL_PASS } } : {}),
 } : {
   service: 'gmail',
   auth: { user: env.MAIL_USER, pass: env.MAIL_PASS },
-})
+}, { from: `"Hafletna" <${env.MAIL_FROM ?? env.MAIL_USER}>` })
 
 /**
  * Sends a verification code to the user's email

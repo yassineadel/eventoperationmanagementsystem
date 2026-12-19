@@ -1,7 +1,7 @@
 # Deploy Hafletna for free (Render + Vercel)
 
 A free deployment for demos and testing: the API on **Render**, the website on **Vercel**, Redis on
-**Upstash**, and the current Supabase dev database. Payments run in **Stripe test mode**, so no real
+**Upstash**, email through **Brevo**, and the current Supabase dev database. Payments run in **Stripe test mode**, so no real
 money is taken.
 
 ```
@@ -20,6 +20,8 @@ the cookie).
 |---|---|---|
 | Render free web service | Sleeps after 15 minutes without requests | The first visit after a quiet spell takes about a minute. Background jobs (reservation expiry, emails) pause while it sleeps and catch up when it wakes. |
 | Vercel Hobby | Personal, non-commercial use | Nothing for a demo. |
+| Render free, email | Ports 25, 465 and 587 are blocked | Gmail can't be used directly, so email goes through Brevo on port 2525. |
+| Brevo free plan | 300 emails a day | Codes, tickets and invitations all count. Sending 150 invitations uses half a day's allowance. |
 | Upstash free Redis | A monthly command allowance | Check the usage page in Upstash after a few days. The background queues use Redis even when idle. |
 | Supabase (current dev DB) | Pool of 15 connections, shared | Render uses 5, which leaves 10 for your laptop, Zeyad and the seed scripts. |
 
@@ -29,7 +31,7 @@ The code must be on GitHub first. Render and Vercel build from the repository, n
 laptop, so commit and push the changes to `main`.
 
 You need: a GitHub account with access to the repository, your Stripe **test** keys, and the
-Supabase, Gmail and Google sign-in values from your local `Backend/.env`.
+Supabase, Cloudinary and Google sign-in values from your local `Backend/.env`.
 
 ## 1. Redis on Upstash
 
@@ -50,7 +52,39 @@ DIRECT_URL   = postgresql://postgres.PROJECT_REF:PASSWORD@aws-0-REGION.pooler.su
 The database is already migrated. Render runs `prisma migrate deploy` on every start, which only
 applies migrations that are new.
 
-## 3. The API on Render
+## 3. Email on Brevo
+
+1. Create a free account at brevo.com.
+2. Under **Senders**, add the address guests should see (your Gmail address works for a demo) and open
+   the confirmation email Brevo sends to it.
+3. Under **SMTP & API → SMTP**, copy the **login** and create an **SMTP key** (not an API key).
+
+Mail sent from a Gmail address through another service can land in spam. Before a real launch, use an
+address on your own domain and verify that domain in Brevo.
+
+## 4. Authenticator codes for admins (required in production)
+
+In production, the admin console only opens for admins who have an authenticator app paired, and that
+includes the super admins. Once per admin, on your own laptop:
+
+1. In `Backend`, run `npm run mfa:setup` and enter the admin's website email.
+2. Scan the QR with an authenticator app (Google Authenticator, Microsoft Authenticator) and type the
+   six-digit code it shows.
+
+The command saves everyone to `Backend/.env.mfa.json`, which Git ignores. Paste the whole file into
+`MFA_SECRETS` in step 6, then delete it. The other admin has to scan their own QR, so do it together
+in person. Never put these secrets in a chat, a screenshot or the repository. To add an admin later,
+start from the value already on Render: save it as `.env.mfa.json`, run the command, and paste the
+file back.
+
+## 5. Stripe webhook
+
+Stripe dashboard (**test mode**) → Developers → Webhooks → Add endpoint:
+- URL: `https://hafletna-api.onrender.com/api/payments/stripe/webhook`;
+- events: `payment_intent.succeeded` and `payment_intent.canceled`;
+- copy its signing secret (`whsec_...`). The one in your local `.env` doesn't work for this endpoint.
+
+## 6. The API on Render
 
 1. Sign in at render.com with GitHub. Choose **New → Blueprint** and pick this repository. Render reads
    `render.yaml` and proposes one service, **hafletna-api**. Keep that name: the website and the
@@ -60,52 +94,39 @@ applies migrations that are new.
 
 | Setting | Value |
 |---|---|
-| `FRONTEND_URL` | Your Vercel address, e.g. `https://hafletna.vercel.app` (from step 4; put a placeholder now and update it after) |
+| `FRONTEND_URL` | `https://hafletna.vercel.app` for now. Step 8 sets the real address |
+| `GOOGLE_CALLBACK_URL` | `https://hafletna.vercel.app/api/auth/google/callback` for now, as above |
 | `DATABASE_URL`, `DIRECT_URL` | From step 2 |
 | `REDIS_URL` | From step 1 (`rediss://...`) |
-| `MAIL_USER`, `MAIL_PASS` | As in your local `.env` |
+| `MAIL_FROM` | The sender address you confirmed in step 3 |
+| `MAIL_USER`, `MAIL_PASS` | The Brevo SMTP login and SMTP key from step 3 |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | As in your local `.env` |
-| `GOOGLE_CALLBACK_URL` | `https://<your-site>.vercel.app/api/auth/google/callback` |
 | `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY` | Your Stripe **test** keys (`sk_test_...`, `pk_test_...`) |
-| `STRIPE_WEBHOOK_SECRET` | From step 5 (put your local one now and update it after) |
+| `STRIPE_WEBHOOK_SECRET` | From step 5 |
 | `CLOUDINARY_*` | As in your local `.env` (poster uploads) |
 | `SUPER_ADMIN_EMAILS` | The two super admin emails, comma separated, as in your local `.env` |
-| `MFA_SECRETS` | See step 6 |
+| `MFA_SECRETS` | The contents of `Backend/.env.mfa.json` from step 4 |
 
 `JWT_SECRET` is generated by Render. The other settings come from `render.yaml`.
 
 3. Deploy. When it is live, `https://hafletna-api.onrender.com/health` shows `{"status":"ok"}`.
 
-## 4. The website on Vercel
+## 7. The website on Vercel
 
 1. Sign in at vercel.com with GitHub. Choose **Add New → Project**, import this repository and set
    **Root Directory** to `Frontend`. Vercel reads `Frontend/vercel.json`: no settings to add.
 2. Deploy, then copy the address (e.g. `https://hafletna.vercel.app`).
-3. Back in Render, set `FRONTEND_URL` to that address and `GOOGLE_CALLBACK_URL` to that address plus
-   `/api/auth/google/callback`. Save: Render redeploys.
 
-## 5. Google sign-in and Stripe
+## 8. Connect the two
 
-- **Google Cloud console → APIs & Services → Credentials → your OAuth client:**
-  - add `https://<your-site>.vercel.app` to **Authorised JavaScript origins**;
-  - add `https://<your-site>.vercel.app/api/auth/google/callback` to **Authorised redirect URIs**;
-  - keep the localhost entries so local sign-in still works.
-- **Stripe dashboard (test mode) → Developers → Webhooks → Add endpoint:**
-  - URL: `https://hafletna-api.onrender.com/api/payments/stripe/webhook`;
-  - events: the ones your local webhook uses;
-  - copy its signing secret (`whsec_...`) into `STRIPE_WEBHOOK_SECRET` on Render.
+1. **Render:** if the Vercel address isn't the one you entered, set `FRONTEND_URL` to it and
+   `GOOGLE_CALLBACK_URL` to it plus `/api/auth/google/callback`. Save and redeploy.
+2. **Google Cloud console → APIs & Services → Credentials → your OAuth client:**
+   - add `https://<your-site>.vercel.app` to **Authorised JavaScript origins**;
+   - add `https://<your-site>.vercel.app/api/auth/google/callback` to **Authorised redirect URIs**;
+   - keep the localhost entries so local sign-in still works.
 
-## 6. Admin two-factor sign-in (required in production)
-
-In production, the admin console only opens for admins who have an authenticator code set up, and that
-includes the super admins. Follow `SECURITY-OPERATIONS.md` ("MFA"):
-1. Run `node security/enroll.cjs <account-uuid>` from `Backend` for each admin, on your own laptop.
-2. Scan the QR it shows with an authenticator app (Google Authenticator, Microsoft Authenticator).
-3. Put the secrets in `MFA_SECRETS` on Render as JSON: `{"<account-uuid>":"<SECRET>", ...}`.
-
-Never paste these secrets into chat, a file in the repository or a screenshot.
-
-## 7. The scanner app
+## 9. The scanner app
 
 The app reads the API address at build time from `Scanner/.env`. Once the API is live, change it to:
 
@@ -120,7 +141,7 @@ the gate during that minute.
 ## Checklist after deploying
 
 1. `https://<your-site>.vercel.app` loads the home page with Nasser.
-2. Sign in with email and with Google. Refresh: you stay signed in.
+2. Sign up with a new email and check the code arrives (look in spam too). Sign in with Google. Refresh: you stay signed in.
 3. Choose tickets for Nasser and pay with Stripe's test card `4242 4242 4242 4242`. The order shows in My Tickets and the email arrives.
 4. Open `/admin` as a super admin. It asks for the authenticator code, then shows the console.
 5. Sign in on the scanner app and scan a ticket.

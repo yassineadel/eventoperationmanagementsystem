@@ -14,7 +14,7 @@ export const startEmailWorker = () => {
     // This runs once per email job. If it throws, BullMQ retries it later.
     async (job) => {
       const { to, subject, html } = job.data
-      await transporter.sendMail({ from: `"Hafletna" <${env.MAIL_USER}>`, to, subject, html })
+      await transporter.sendMail({ to, subject, html })
     },
     // drainDelay: when the queue is empty, check Redis every 30s instead of every 5s.
     // This saves your Upstash free-plan request limit.

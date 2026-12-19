@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test:security": "node --test --require ts-node/register tests/http-security.test.cjs tests/security-policy.test.cjs tests/access.test.cjs tests/email-redis.test.cjs",
+    "test:security": "node --test --require ts-node/register tests/http-security.test.cjs tests/security-policy.test.cjs tests/access.test.cjs tests/email-redis.test.cjs tests/mail-and-mfa.test.cjs",
     "test:gate": "node --test --require ts-node/register tests/gate-offline.test.cjs",
     "dev": "nodemon src/server.ts",
     "build": "tsc && node -e \"require('fs').cpSync('src/modules/venues/layouts','dist/modules/venues/layouts',{recursive:true})\"",
@@ -14,6 +14,7 @@
     "ai:index": "ts-node src/scripts/index-knowledge.ts",
     "ai:chat": "ts-node src/scripts/chat-terminal.ts",
     "seed:venues": "ts-node src/scripts/seed-venues.ts",
+    "mfa:setup": "node security/setup-mfa.cjs",
     "seed:staff": "ts-node src/scripts/seed-staff.ts",
     "seed:events": "ts-node src/scripts/seed-events.ts",
     "seed:demo": "ts-node src/scripts/seed-demo.ts",

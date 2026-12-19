@@ -40,6 +40,8 @@ The development URLs use an absolute sslcert path to [Supabase Root 2021 CA](Bac
 
 ### Administrator pairing
 
+For a new admin, run `npm run mfa:setup` from Backend. It creates the secret, pairs the phone and saves the MFA_SECRETS value to the Git-ignored Backend/.env.mfa.json. Paste that into the server secret manager and delete the file. To pair again with an existing secret, use the helper below.
+
 On a private terminal with the operator's secret manager injecting MFA_SECRETS, run `node security/enroll.cjs <account-uuid>` from Backend. Inject only the intended pairing entry into this process. The QR contains the secret. Do not record the terminal or screen. The helper checks a code locally without changing the server. Use a fresh code to test the deployed login. Keep a separate recovery operator.
 
 ### AI privacy review
