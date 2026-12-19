@@ -1,5 +1,5 @@
 generator client {
-  provider = "prisma-client-js"
+  provider        = "prisma-client-js"
   // Loads relations (an event's venue and ticket categories) in the same SQL statement with a
   // JOIN instead of one query each. Every query is a ~75 ms round trip to Supabase, so this
   // turns the event page from 3 trips into 1. No schema or migration change.
@@ -25,13 +25,16 @@ enum UserRole {
 }
 
 model User {
-  id           String   @id @default(uuid()) @db.Uuid
-  fullName     String   @map("full_name") @db.VarChar(200)
-  email        String   @unique @db.VarChar(255)
-  passwordHash String?  @map("password_hash") @db.VarChar(255)
-  googleId     String?  @unique @map("google_id") @db.VarChar(255)
-  phone        String?  @db.VarChar(30)
-  role         UserRole @default(USER)
+  id               String            @id @default(uuid()) @db.Uuid
+  fullName         String            @map("full_name") @db.VarChar(200)
+  email            String            @unique @db.VarChar(255)
+  passwordHash     String?           @map("password_hash") @db.VarChar(255)
+  googleId         String?           @unique @map("google_id") @db.VarChar(255)
+  phone            String?           @db.VarChar(30)
+  role             UserRole          @default(USER)
+  // Console sections this administrator may open. Super admins (SUPER_ADMIN_EMAILS in the server
+  // settings) have every section whatever is stored here; other admins only what a super admin ticked.
+  adminPermissions AdminPermission[] @default([]) @map("admin_permissions")
 
   isBlocked     Boolean   @default(false) @map("is_blocked")
   blockedReason String?   @map("blocked_reason")
@@ -40,10 +43,10 @@ model User {
   blockedBy     User?     @relation("UserBlocks", fields: [blockedById], references: [id])
   blockedUsers  User[]    @relation("UserBlocks")
 
-  marketingOptIn Boolean @default(false) @map("marketing_opt_in")
-    // Set when the user asks to delete their account; cleared if they cancel
+  marketingOptIn      Boolean   @default(false) @map("marketing_opt_in")
+  // Set when the user asks to delete their account; cleared if they cancel
   deletionRequestedAt DateTime? @map("deletion_requested_at") @db.Timestamptz(6)
-  isSynthetic    Boolean @default(false) @map("is_synthetic")
+  isSynthetic         Boolean   @default(false) @map("is_synthetic")
 
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -60,6 +63,9 @@ model User {
   refundsPaid       Refund[]       @relation("RefundPayee")
   notifications     Notification[]
   auditLogs         AuditLog[]
+  invitationsSent   Invitation[]
+  // the scanner app account linked to this admin (super admins use it to get full access in the app)
+  linkedStaff       StaffAccount?  @relation("StaffLinkedUser")
 
   @@map("users")
 }
@@ -172,10 +178,13 @@ model Event {
   cancellationReason String?     @map("cancellation_reason")
 
   // shown in the homepage carousel; admins switch it on and off in the console
-  featured    Boolean  @default(false) @map("is_featured")
-  isSynthetic Boolean  @default(false) @map("is_synthetic")
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  featured        Boolean  @default(false) @map("is_featured")
+  // How many free invitations the organiser may send for this event (0 = none). Invitations don't
+  // use ticket capacity; the venue layout will get its own invitation area later.
+  invitationQuota Int      @default(0) @map("invitation_quota")
+  isSynthetic     Boolean  @default(false) @map("is_synthetic")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   venue            Venue            @relation(fields: [venueId], references: [id])
   createdBy        User             @relation(fields: [createdById], references: [id])
@@ -186,6 +195,7 @@ model Event {
 
   staffAssignments StaffEventAssignment[]
   scanRecords      ScanRecord[]
+  invitations      Invitation[]
 
   // chatbot retrieval layer: this event's description, FAQs and policies as searchable chunks
   knowledgeChunks KnowledgeChunk[]
@@ -483,21 +493,29 @@ enum ScanRejectReason {
   TRANSFERRED_AWAY
   WRONG_EVENT
   EVENT_CANCELLED
+  INVITATION_CANCELLED // the organiser withdrew this guest's invitation
 }
 
 model StaffAccount {
-  id           String    @id @default(uuid()) @db.Uuid
-  fullName     String    @map("full_name") @db.VarChar(200)
-  username     String    @unique @db.VarChar(100)
-  passwordHash String    @map("password_hash") @db.VarChar(255)
-  role         StaffRole @default(SCANNER)
-  isBlocked    Boolean   @default(false) @map("is_blocked")
-  blockedAt    DateTime? @map("blocked_at") @db.Timestamptz(6)
-  createdById  String?   @map("created_by_id") @db.Uuid
-  lastLoginAt  DateTime? @map("last_login_at") @db.Timestamptz(6)
-  createdAt    DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt    DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id             String          @id @default(uuid()) @db.Uuid
+  fullName       String          @map("full_name") @db.VarChar(200)
+  username       String          @unique @db.VarChar(100)
+  passwordHash   String          @map("password_hash") @db.VarChar(255)
+  role           StaffRole       @default(SCANNER)
+  isBlocked      Boolean         @default(false) @map("is_blocked")
+  blockedAt      DateTime?       @map("blocked_at") @db.Timestamptz(6)
+  createdById    String?         @map("created_by_id") @db.Uuid
+  lastLoginAt    DateTime?       @map("last_login_at") @db.Timestamptz(6)
+  // What an app admin may do in the scanner app, ticked by a super admin. Scanners always scan and use
+  // the guest list for their assigned events; a linked super admin can do everything.
+  appPermissions AppPermission[] @default([]) @map("app_permissions")
+  // A website admin this app account belongs to. A super admin's linked account has full app access.
+  linkedUserId   String?         @unique @map("linked_user_id") @db.Uuid
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
 
+  linkedUser         User?                  @relation("StaffLinkedUser", fields: [linkedUserId], references: [id])
+  invitationsSent    Invitation[]
   createdBy          StaffAccount?          @relation("StaffCreatedBy", fields: [createdById], references: [id])
   createdStaff       StaffAccount[]         @relation("StaffCreatedBy")
   assignments        StaffEventAssignment[] @relation("AssignmentStaff")
@@ -556,6 +574,8 @@ model ScanRecord {
   eventId         String            @map("event_id") @db.Uuid
   // null when the scanned code matches no ticket
   ticketId        String?           @map("ticket_id") @db.Uuid
+  // set instead of ticketId when the code was a guest invitation
+  invitationId    String?           @map("invitation_id") @db.Uuid
   scannedCode     String?           @map("scanned_code") @db.VarChar(512)
   staffId         String            @map("staff_id") @db.Uuid
   deviceId        String            @map("device_id") @db.Uuid
@@ -568,13 +588,15 @@ model ScanRecord {
   scannedAt       DateTime          @map("scanned_at") @db.Timestamptz(6)
   syncedAt        DateTime          @default(now()) @map("synced_at") @db.Timestamptz(6)
 
-  event  Event        @relation(fields: [eventId], references: [id])
-  ticket Ticket?      @relation(fields: [ticketId], references: [id])
-  staff  StaffAccount @relation(fields: [staffId], references: [id])
-  device Device       @relation(fields: [deviceId], references: [id])
+  event      Event        @relation(fields: [eventId], references: [id])
+  ticket     Ticket?      @relation(fields: [ticketId], references: [id])
+  invitation Invitation?  @relation(fields: [invitationId], references: [id])
+  staff      StaffAccount @relation(fields: [staffId], references: [id])
+  device     Device       @relation(fields: [deviceId], references: [id])
 
   @@index([eventId, result])
   @@index([ticketId])
+  @@index([invitationId])
   @@map("scan_records")
 }
 
@@ -702,4 +724,73 @@ model ChatMood {
   @@index([createdAt])
   @@index([eventId])
   @@map("chat_moods")
+}
+
+// ─── Guest invitations ──────────────────────────────────────────────────────
+
+enum InvitationGroup {
+  FAMILY
+  FRIENDS
+}
+
+enum InvitationStatus {
+  VALID
+  USED
+  CANCELLED
+}
+
+// A free, named invitation for one guest. Sent by email with its own QR code and scanned at the gate
+// like a ticket, but it is not a ticket: no order, no payment, and the guest needs no Hafletna account.
+// Every invitation that is not cancelled counts against the event's invitationQuota.
+model Invitation {
+  id            String           @id @default(uuid()) @db.Uuid
+  eventId       String           @map("event_id") @db.Uuid
+  guestName     String           @map("guest_name") @db.VarChar(200)
+  guestEmail    String           @map("guest_email") @db.VarChar(255)
+  group         InvitationGroup
+  // random, unguessable, the same generator as ticket codes (NFR-13)
+  qrToken       String           @unique @map("qr_token") @db.VarChar(128)
+  status        InvitationStatus @default(VALID)
+  usedAt        DateTime?        @map("used_at") @db.Timestamptz(6)
+  cancelledAt   DateTime?        @map("cancelled_at") @db.Timestamptz(6)
+  // email delivery: when it last went out, and why the last attempt failed (cleared on success)
+  emailedAt     DateTime?        @map("emailed_at") @db.Timestamptz(6)
+  emailError    String?          @map("email_error") @db.VarChar(300)
+  // who sent it: a website admin or a scanner app admin (exactly one is set)
+  sentById      String?          @map("sent_by_id") @db.Uuid
+  sentByStaffId String?          @map("sent_by_staff_id") @db.Uuid
+  createdAt     DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt     DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  event       Event         @relation(fields: [eventId], references: [id])
+  sentBy      User?         @relation(fields: [sentById], references: [id])
+  sentByStaff StaffAccount? @relation(fields: [sentByStaffId], references: [id])
+  scanRecords ScanRecord[]
+
+  @@index([eventId, status])
+  @@index([eventId, updatedAt])
+  @@map("invitations")
+}
+
+// ─── Admin access ───────────────────────────────────────────────────────────
+
+// Console sections a website admin can be given, one switch each
+enum AdminPermission {
+  DASHBOARD
+  EVENTS
+  INVITATIONS
+  ORDERS_TICKETS
+  REFUNDS
+  CUSTOMERS
+  VENUES
+  GATE_STAFF
+  ACTIVITY
+}
+
+// What an app admin can be given in the scanner app
+enum AppPermission {
+  SCAN
+  GUEST_LIST
+  SEND_INVITATIONS
+  RESEND_INVITATIONS
 }

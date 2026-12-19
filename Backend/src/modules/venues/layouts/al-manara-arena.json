@@ -8,15 +8,26 @@
   "latitude": 30.0049,
   "longitude": 31.493,
   "capacity": 2000,
-  "stage": { "position": "top" },
+  "aspect": 1.12,
+  "stage": {
+    "position": "top",
+    "area": { "x": 38.5, "y": 2, "width": 38, "height": 21.4 },
+    "runway": { "x": 55.1, "y": 23.4, "width": 4.8, "height": 17 }
+  },
   "categories": [
-    { "key": "FRONT_STAGE", "label": "Front Stage", "color": "#C9A227" },
-    { "key": "GENERAL", "label": "General Admission", "color": "#2E86AB" },
-    { "key": "BACK", "label": "Back Area", "color": "#6C757D" }
+    { "key": "FRONT_STAGE", "label": "Front Stage", "color": "#4C7DFF" },
+    { "key": "VIP", "label": "VIP", "color": "#C9A227" },
+    { "key": "GENERAL", "label": "General Admission", "color": "#8FB0FF" },
+    { "key": "FAMILY_FRIENDS", "label": "Family & Friends", "color": "#E0569B", "invitationOnly": true }
   ],
   "zones": [
-    { "key": "FRONT", "label": "Front Stage", "category": "FRONT_STAGE", "capacity": 300, "x": 20, "y": 10, "width": 60, "height": 20 },
-    { "key": "GA", "label": "General Admission", "category": "GENERAL", "capacity": 1200, "x": 5, "y": 32, "width": 90, "height": 38 },
-    { "key": "BACK", "label": "Back Area", "category": "BACK", "capacity": 500, "x": 5, "y": 72, "width": 90, "height": 23 }
+    { "key": "VIP", "label": "VIP", "category": "VIP", "capacity": 300, "x": 2, "y": 23.4, "width": 28.4, "height": 29.5 },
+    { "key": "FRONT", "label": "Front Stage", "category": "FRONT_STAGE", "capacity": 600, "x": 30.4, "y": 23.4, "width": 54.2, "height": 29.5 },
+    { "key": "FAMILY_FRIENDS", "label": "Family & Friends", "category": "FAMILY_FRIENDS", "capacity": 150, "x": 84.6, "y": 23.4, "width": 12.4, "height": 29.5 },
+    {
+      "key": "GA", "label": "General Admission", "category": "GENERAL", "capacity": 950,
+      "x": 21.6, "y": 52.9, "width": 76.4, "height": 45.1,
+      "points": [[30.4, 52.9], [84.6, 52.9], [98, 98], [21.6, 98]]
+    }
   ]
 }

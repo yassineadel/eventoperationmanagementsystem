@@ -5,6 +5,7 @@ import { api, qs, type OrderStatus, type Paged, type RefundStatus, type TicketSt
 import { Badge, Card, Confirm, Empty, ErrorBox, KeyValue, Loading, PageHeader, Pager, SearchBox, Stat, Tabs } from './ui'
 import { date, dateTime, egp, num } from './format'
 import { useAction, useLoad } from './hooks'
+import { useAccess } from './accessModel'
 
 export function UsersPage() {
   const [params, setParams] = useSearchParams()
@@ -51,6 +52,8 @@ type UserDetail = UserRow & {
 export function UserPage() {
   const { userId } = useParams()
   const { user: me } = useSession()
+  // making someone an admin, or removing it, is for super admins (the server checks too)
+  const { superAdmin } = useAccess()
   const { data: u, error, loading, reload } = useLoad(() => api.get<UserDetail>(`/users/${userId}`), [userId])
   const { run } = useAction()
   const [dialog, setDialog] = useState<'block' | 'unblock' | 'admin' | 'user' | 'revoke' | null>(null)
@@ -63,7 +66,7 @@ export function UserPage() {
       sub={`${u.email} · joined ${date(u.createdAt)}`}
       actions={!self && <>
         <button className="cx-btn" onClick={() => setDialog('revoke')}>Sign out everywhere</button>
-        {u.role === 'USER' ? <button className="cx-btn" onClick={() => setDialog('admin')}>Make admin</button> : <button className="cx-btn" onClick={() => setDialog('user')}>Remove admin access</button>}
+        {superAdmin && (u.role === 'USER' ? <button className="cx-btn" onClick={() => setDialog('admin')}>Make admin</button> : <button className="cx-btn" onClick={() => setDialog('user')}>Remove admin access</button>)}
         {u.isBlocked ? <button className="cx-btn is-success" onClick={() => setDialog('unblock')}>Unblock</button> : <button className="cx-btn is-danger" onClick={() => setDialog('block')}>Block account</button>}
       </>} />
     {u.isBlocked && <div className="cx-note is-red" style={{ marginBottom: 16 }}><b>Blocked</b> {u.blockedAt && `on ${dateTime(u.blockedAt)}`}{u.blockedBy && ` by ${u.blockedBy.fullName}`}. Reason: {u.blockedReason}. They cannot sign in or buy tickets.</div>}
@@ -100,7 +103,7 @@ export function UserPage() {
       onConfirm={() => run(() => api.post(`/users/${u.id}/unblock`), 'Account unblocked', reload)} onClose={() => setDialog(null)} />}
     {dialog === 'revoke' && <Confirm title="Sign out everywhere" message={<>End all website sessions for {u.fullName}?</>} confirm="Sign out" danger
       onConfirm={() => run(() => api.post('/users/' + u.id + '/revoke-sessions'), 'Sessions revoked', reload)} onClose={() => setDialog(null)} />}
-    {dialog === 'admin' && <Confirm title="Make admin" message={<>{u.fullName} will be able to open this console and change events, refunds and accounts.</>} confirm="Make admin"
+    {dialog === 'admin' && <Confirm title="Make admin" message={<>{u.fullName} will be able to sign in to this console. They start with no sections: choose what they can open in Access.</>} confirm="Make admin"
       onConfirm={() => run(() => api.patch(`/users/${u.id}/role`, { role: 'ADMIN' }), `${u.fullName} is now an admin`, reload)} onClose={() => setDialog(null)} />}
     {dialog === 'user' && <Confirm title="Remove admin access" message={<>{u.fullName} becomes a normal customer straight away.</>} confirm="Remove access" danger
       onConfirm={() => run(() => api.patch(`/users/${u.id}/role`, { role: 'USER' }), 'Admin access removed', reload)} onClose={() => setDialog(null)} />}

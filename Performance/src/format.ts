@@ -6,7 +6,7 @@ export const LEVEL_LABEL: Record<LevelId, string> = { normal: 'Normal', low: 'Lo
 
 /** 84 ms, 1.24 s, 12.4 s */
 export const ms = (value: number | null | undefined) => {
-  if (value == null) return '—'
+  if (value == null) return '-'
   if (value === 0) return '0 ms'
   if (value < 1) return `${value.toFixed(2)} ms`
   if (value < 1000) return `${Math.round(value)} ms`
@@ -14,15 +14,15 @@ export const ms = (value: number | null | undefined) => {
 }
 
 export const num = (value: number | null | undefined, digits = 0) =>
-  value == null ? '—' : value.toLocaleString('en-US', { maximumFractionDigits: digits, minimumFractionDigits: digits })
+  value == null ? '-' : value.toLocaleString('en-US', { maximumFractionDigits: digits, minimumFractionDigits: digits })
 
-export const pct = (value: number | null | undefined) => (value == null ? '—' : `${num(value, value < 10 && value > 0 ? 1 : 0)}%`)
+export const pct = (value: number | null | undefined) => (value == null ? '-' : `${num(value, value < 10 && value > 0 ? 1 : 0)}%`)
 
 export const when = (iso: string) =>
   new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
 /** How many times slower b is than a, e.g. "6.2×". */
-export const ratio = (a: number | null, b: number | null) => (a && b ? `${(b / a).toFixed(b / a < 10 ? 1 : 0)}×` : '—')
+export const ratio = (a: number | null, b: number | null) => (a && b ? `${(b / a).toFixed(b / a < 10 ? 1 : 0)}×` : '-')
 
 /**
  * Change from before to after. For latency lower is better; for throughput higher is better.
@@ -84,7 +84,7 @@ export const TARGET: Record<LevelId, { grade: GradeId; text: string }> = {
 export const meetsTarget = (level: LevelId, t: Pick<Stats, 'p95' | 'p99' | 'errors' | 'count'>) => RANK[grade(t).id] >= RANK[TARGET[level].grade]
 
 /** 0.97 → "0.97". Apdex ≥ 0.94 is excellent, ≥ 0.85 good, ≥ 0.70 fair, below that poor. */
-export const apdexText = (value: number | null | undefined) => (value == null ? '—' : value.toFixed(2))
+export const apdexText = (value: number | null | undefined) => (value == null ? '-' : value.toFixed(2))
 export const apdexTone = (value: number | null | undefined): Tone =>
   value == null ? 'ok' : value >= 0.94 ? 'good' : value >= 0.85 ? 'ok' : value >= 0.7 ? 'warn' : 'bad'
 
@@ -99,7 +99,7 @@ export const toMarkdown = (run: Run) => {
     '|---|---|---|---|---|---|---|---|---|---|---|---|---|',
     ...run.results.map(
       (r: LevelResult) =>
-        `| ${SUITE_LABEL[r.suite]}${r.pool ? ` · ${r.mode} pool ${r.pool}` : ''} | ${LEVEL_LABEL[r.level]} | ${r.users} | ${r.totals.count} | ${num(r.totals.rps, 1)} | ${num(r.totals.visitors)} | ${ms(r.totals.p50)} | ${ms(r.totals.p95)} | ${ms(r.totals.p99)} | ${apdexText(r.totals.apdex)} | ${pct(r.totals.errorRate)} | ${grade(r.totals).text} | ${r.pool ? '—' : meetsTarget(r.level, r.totals) ? 'pass' : 'miss'} |`,
+        `| ${SUITE_LABEL[r.suite]}${r.pool ? ` · ${r.mode} pool ${r.pool}` : ''} | ${LEVEL_LABEL[r.level]} | ${r.users} | ${r.totals.count} | ${num(r.totals.rps, 1)} | ${num(r.totals.visitors)} | ${ms(r.totals.p50)} | ${ms(r.totals.p95)} | ${ms(r.totals.p99)} | ${apdexText(r.totals.apdex)} | ${pct(r.totals.errorRate)} | ${grade(r.totals).text} | ${r.pool ? '-' : meetsTarget(r.level, r.totals) ? 'pass' : 'miss'} |`,
     ),
     '',
   ]

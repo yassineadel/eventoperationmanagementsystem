@@ -1,13 +1,16 @@
 import { events } from '../Homepage/data/events.ts'
 import type { Event, LocalizedText } from '../Homepage/types.ts'
-import type { Availability, SeatedLayout } from '../../lib/bookingApi.ts'
+import type { Availability, SeatedLayout, StandingPlan } from '../../lib/bookingApi.ts'
 
 export type TicketCategory = { id: string; name: LocalizedText; description: LocalizedText; price: number; feePercent: number; color: string; capacity: number; remaining: number }
 // categoryId is '' for a real seat whose category is not on sale for this event (it is shown as unavailable)
 export type Seat = { id: string; section: string; row: string; number: number; categoryId: string; status: 'available' | 'held' | 'sold' }
 // How the seat map is drawn: sections, each with rows of seats, in venue order
 export type SeatSection = { key: string; label: LocalizedText; color: string; price?: number; rows: { label: string; seats: Seat[] }[] }
-export type BookingCatalogue = { mode: 'seated' | 'standing'; categories: TicketCategory[]; seats: Seat[]; sections?: SeatSection[] }
+// A standing venue's floor plan; each zone links to the event's ticket category with its key (null: not sold)
+export type PlanZoneView = StandingPlan['zones'][number] & { categoryId: string | null; invitationOnly: boolean }
+export type CataloguePlan = { aspect: number; stage: StandingPlan['stage']; zones: PlanZoneView[] }
+export type BookingCatalogue = { mode: 'seated' | 'standing'; categories: TicketCategory[]; seats: Seat[]; sections?: SeatSection[]; plan?: CataloguePlan }
 const catalogues = new Map<string, BookingCatalogue>()
 
 // Sample identifiers are deliberately separate from any real venue or inventory IDs.
@@ -73,7 +76,7 @@ const tones = ['violet', 'teal', 'amber']
  * ownQuantities: how many places the user already holds in each category. The server counts them as
  * taken, but they are this user's, so they are added back: the user can always keep what they hold.
  */
-export function registerLiveCatalogue(event: Event, availability: Availability, feePercents: Record<string, number>, policies: Policy[], ownQuantities: Record<string, number> = {}) {
+export function registerLiveCatalogue(event: Event, availability: Availability, feePercents: Record<string, number>, policies: Policy[], ownQuantities: Record<string, number> = {}, plan: StandingPlan | null = null) {
   const categories: TicketCategory[] = availability.categories.map((category, index) => ({
     id: category.id,
     name: { en: category.name, ar: category.name },
@@ -84,7 +87,14 @@ export function registerLiveCatalogue(event: Event, availability: Availability, 
     capacity: category.capacity,
     remaining: Math.min(category.capacity, category.available + (ownQuantities[category.id] ?? 0)),
   }))
-  const catalogue: BookingCatalogue = { mode: 'standing', categories, seats: [] }
+  const byKey = new Map(availability.categories.map((category) => [category.categoryKey, category.id]))
+  const catalogue: BookingCatalogue = {
+    mode: 'standing', categories, seats: [],
+    ...(plan && { plan: {
+      aspect: plan.aspect, stage: plan.stage,
+      zones: plan.zones.map((zone) => ({ ...zone, categoryId: byKey.get(zone.categoryKey) ?? null, invitationOnly: plan.invitationOnly.includes(zone.categoryKey) })),
+    } }),
+  }
   liveEvents.set(event.id, event)
   livePolicies.set(event.id, policies)
   catalogues.set(event.id, catalogue)

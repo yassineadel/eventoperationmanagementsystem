@@ -10,11 +10,18 @@ export const envSchema = z.object({
     ctx.addIssue({ code: 'custom', message: 'Expected unique Base32 authenticator secrets by account UUID' })
     return z.NEVER
   }),
+  // The two super admins, by website email, comma separated. They have every console section and, with
+  // a linked app account, every scanner app ability. Kept in settings so no one can be locked out.
+  SUPER_ADMIN_EMAILS: z.string().default('').transform((raw) =>
+    new Set(raw.split(',').map((e) => e.trim().toLowerCase()).filter(Boolean))),
   ALERT_WEBHOOK: z.url().startsWith('https://').optional(),
   AI_MOOD_ANALYTICS: z.enum(['true','false']).default('false'),
   AI_PRIVATE_RECORDS: z.enum(['true','false']).default('false'),
   ENABLE_AI: z.enum(['true','false']).optional(),
   PORT: z.coerce.number().int().positive().default(3000),
+  // Proxies in front of the API, so rate limits see each visitor's own IP: 1 behind Render alone,
+  // 2 when the website also passes /api through Vercel (see DEPLOYMENT.md)
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(1),
   FRONTEND_URL: z.url().default('http://localhost:5173'),
   // App connection. See .env.example for Supabase session pool sizing.
   DATABASE_URL: z.url(),

@@ -11,7 +11,19 @@ const category = z.object({
   key,
   label: z.string().min(1),
   color: z.string().regex(/^#[0-9A-Fa-f]{6}$/, 'Color must be a hex code like #C9A227'),
+  // An area kept for invited guests (e.g. Family & Friends): drawn on the map but never sold as tickets,
+  // and an event's invitation limit can't be larger than its places
+  invitationOnly: z.boolean().optional(),
 })
+
+// A rectangle in the 0-100 plan space, used to draw the stage and its runway
+const box = z.object({
+  x: z.number().min(0).max(100),
+  y: z.number().min(0).max(100),
+  width: z.number().positive().max(100),
+  height: z.number().positive().max(100),
+})
+const point = z.tuple([z.number().min(0).max(100), z.number().min(0).max(100)])
 
 const row = z.object({
   label: z.string().min(1),
@@ -34,6 +46,9 @@ const zone = z.object({
   y: z.number().min(0).max(100),
   width: z.number().positive().max(100),
   height: z.number().positive().max(100),
+  // Optional outline for zones that aren't rectangles (e.g. a floor that widens toward the back).
+  // x/y/width/height stay the zone's bounding box, so anything that only reads rectangles still works.
+  points: z.array(point).min(3).max(24).optional(),
 })
 
 const base = {
@@ -49,8 +64,11 @@ const base = {
   image: z.string().max(1000).regex(/^(\/event-images\/venues\/[a-z0-9-]+\.(jpg|jpeg|png|webp)|https:\/\/\S+)$/, 'Image must be an https URL').optional(),
   // Google Maps link for the venue (latitude/longitude are read from it in the admin console)
   mapUrl: z.string().max(2000).regex(/^https:\/\/\S+$/, 'Map link must be an https URL').optional(),
-  stage: z.object({ position: z.enum(['top', 'bottom', 'left', 'right']) }),
+  // Where the stage is; with area (and runway) it is drawn exactly where it stands in the plan
+  stage: z.object({ position: z.enum(['top', 'bottom', 'left', 'right']), area: box.optional(), runway: box.optional() }),
   categories: z.array(category).min(1),
+  // Width ÷ height of the plan drawing, so zones keep the venue's real proportions (default 1.2)
+  aspect: z.number().min(0.5).max(3).optional(),
 }
 
 // strictObject rejects unknown keys, so a SEATED file with "zones" (or the reverse) fails (rule 6)
@@ -109,6 +127,13 @@ export function checkLayoutRules(layout: VenueLayout): string[] {
     for (const z of layout.zones) {
       used.push(z.category)
       total += z.capacity
+      if (z.points) {
+        const outside = z.points.some(([px, py]) => px < z.x - 0.5 || px > z.x + z.width + 0.5 || py < z.y - 0.5 || py > z.y + z.height + 0.5)
+        if (outside) errors.push(`Zone "${z.key}" has outline points outside its x/y/width/height box`)
+      }
+    }
+    if (layout.categories.length && layout.categories.every((c) => c.invitationOnly)) {
+      errors.push('At least one category must be on sale (not invitation only)')
     }
   }
 

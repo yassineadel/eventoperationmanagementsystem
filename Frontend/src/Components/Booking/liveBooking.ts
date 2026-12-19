@@ -1,6 +1,6 @@
 // Loads a real event's booking data from the backend. Used by the ticket selection page,
 // and by the cart and checkout after a page refresh (LiveBookingRestore).
-import { getAvailability, getVenueLayout, parseSeatedLayout, type Hold } from '../../lib/bookingApi'
+import { getAvailability, getVenueLayout, parseSeatedLayout, parseStandingPlan, type Hold } from '../../lib/bookingApi'
 import type { CatalogEvent } from '../../lib/eventsModel'
 import type { BookingAction, BookingError } from './bookingModel'
 import { registerLiveCatalogue, registerLiveSeatedCatalogue } from './catalogue'
@@ -21,7 +21,11 @@ export async function loadLiveBooking({ event, details }: CatalogEvent, signal?:
     const layout = parseSeatedLayout(await getVenueLayout(details.venueSlug, signal))
     registerLiveSeatedCatalogue(event, availability, layout, feePercents, details.policies, ownSeatIds(holds))
   } else {
-    registerLiveCatalogue(event, availability, feePercents, details.policies, ownQuantities(holds))
+    // The floor plan is a picture of the venue: if it can't load, the zones are still listed and on sale
+    const plan = details.venueSlug
+      ? await getVenueLayout(details.venueSlug, signal).then(parseStandingPlan).catch((e) => { if (signal?.aborted) throw e; return null })
+      : null
+    registerLiveCatalogue(event, availability, feePercents, details.policies, ownQuantities(holds), plan)
   }
   return holds
 }

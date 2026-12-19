@@ -7,12 +7,19 @@ export type RejectReason =
   | 'REFUNDED'
   | 'TRANSFERRED_AWAY'
   | 'WRONG_EVENT'
-  | 'EVENT_CANCELLED';
+  | 'EVENT_CANCELLED'
+  | 'INVITATION_CANCELLED';
+
+// What an account may do in the app, given by a super admin on the website (the server checks again)
+export type Ability = 'SCAN' | 'GUEST_LIST' | 'SEND_INVITATIONS' | 'RESEND_INVITATIONS';
 
 export interface Staff {
   id: string;
   fullName: string;
   role: 'SCANNER' | 'APP_ADMIN';
+  // Missing on logins saved before abilities existed: see abilitiesOf in lib/access.ts
+  superAdmin?: boolean;
+  permissions?: Ability[];
 }
 
 export interface LoginResult {
@@ -27,6 +34,37 @@ export interface GateEvent {
   venueName: string;
   startAt: string; // ISO date
   seated: boolean;
+  // assigned to this staff member now; invitations from the app need it (super admins: any event)
+  assigned?: boolean;
+}
+
+// Guest invitations (same limit and list as the website console)
+export type InvitationGroup = 'FAMILY' | 'FRIENDS';
+export interface Invitation {
+  id: string;
+  guestName: string;
+  guestEmail: string;
+  group: InvitationGroup;
+  status: 'VALID' | 'USED' | 'CANCELLED';
+  usedAt: string | null;
+  emailedAt: string | null;
+  emailError: string | null;
+  createdAt: string;
+  sentFrom: 'APP' | 'WEBSITE';
+}
+export interface InvitationList {
+  event: { id: string; name: string; startAt: string };
+  quota: number;
+  sent: number;
+  remaining: number;
+  checkedIn: number;
+  byGroup: Partial<Record<InvitationGroup, number>>;
+  invitations: Invitation[];
+}
+export interface NewGuest {
+  name: string;
+  email: string;
+  group: InvitationGroup;
 }
 
 export interface ScanRequest {
@@ -48,7 +86,8 @@ export type ScanResponse =
       usedAt?: string; // ISO date, sent for ALREADY_USED: when the ticket was admitted
     };
 
-export type TicketStatus = 'VALID' | 'USED' | 'REFUNDED' | 'VOID';
+// CANCELLED is only used by guest invitations, which come in the same list as tickets
+export type TicketStatus = 'VALID' | 'USED' | 'REFUNDED' | 'VOID' | 'CANCELLED';
 
 // One ticket of the guest list the phone saves for offline scanning.
 // The QR code itself never reaches the phone, only its SHA-256 hash.
@@ -98,4 +137,7 @@ export interface GateApi {
   admitManually(token: string, req: ManualAdmitRequest): Promise<ScanResponse>;
   getManifest(token: string, eventId: string, since?: string): Promise<Manifest>;
   syncScans(token: string, scans: OfflineScan[]): Promise<OfflineScanOutcome[]>;
+  getInvitations(token: string, eventId: string): Promise<InvitationList>;
+  sendInvitations(token: string, eventId: string, guests: NewGuest[]): Promise<InvitationList>;
+  resendInvitation(token: string, invitationId: string): Promise<InvitationList>;
 }

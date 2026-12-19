@@ -39,6 +39,15 @@ export const qrTable = (text: string, cell = 6) => {
 }
 
 /**
+ * A Google Maps link for the venue: the link the admin pasted when adding it, otherwise one built from
+ * its coordinates, which opens the Maps app on phones and Google Maps in a browser.
+ */
+export const venueMapLink = (v: { mapUrl: string | null; latitude: unknown; longitude: unknown }) =>
+  v.mapUrl && /^https:\/\//i.test(v.mapUrl)
+    ? v.mapUrl
+    : `https://www.google.com/maps/search/?api=1&query=${Number(v.latitude)},${Number(v.longitude)}`
+
+/**
  * Emails the current holder their ticket with its QR code (FR-MTK-05).
  * The QR is drawn inside the message (see qrTable), so it sits in the ticket in every mail client.
  */
@@ -48,7 +57,7 @@ export const sendTicketEmail = async (ticketId: string) => {
     select: {
       qrToken: true, attendeeName: true,
       holder: { select: { email: true, fullName: true } },
-      event: { select: { name: true, startAt: true, doorsOpenAt: true, venue: { select: { name: true, address: true, city: true } } } },
+      event: { select: { name: true, startAt: true, doorsOpenAt: true, venue: { select: { name: true, address: true, city: true, mapUrl: true, latitude: true, longitude: true } } } },
       ticketCategory: { select: { name: true } },
       seat: { select: { section: true, row: true, number: true } },
       orderItem: { select: { order: { select: { reference: true } } } },
@@ -57,6 +66,7 @@ export const sendTicketEmail = async (ticketId: string) => {
   const qr = qrTable(t.qrToken)
   const seat = t.seat ? `, section ${t.seat.section}, row ${t.seat.row}, seat ${t.seat.number}` : ''
   const v = t.event.venue
+  const map = esc(venueMapLink(v))
 
   const brand = '#7a2e5c'
   const row = (label: string, value: string) => `
@@ -72,6 +82,7 @@ ${when(t.event.startAt)}
 ${v.name}, ${v.city}
 ${t.attendeeName} - ${t.ticketCategory.name}${seat}
 Order ${t.orderItem.order.reference}
+Directions: ${venueMapLink(v)}
 Open this email to see the QR code to show at the gate.`,
     html: `<!doctype html><html><head><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"></head>
 <body style="margin:0;padding:0;background:#f5f3ef">
@@ -87,11 +98,16 @@ Open this email to see the QR code to show at the gate.`,
      <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
       ${row('Date', esc(when(t.event.startAt)))}
       ${row('Doors open', esc(when(t.event.doorsOpenAt).split(', ').pop()!))}
-      ${row('Venue', `${esc(v.name)}<br><span style="font-weight:normal;color:#6b6878;font-size:13px">${esc(v.address)}, ${esc(v.city)}</span>`)}
+      ${row('Venue', `<a href="${map}" target="_blank" style="color:#1d1b26;text-decoration:none">${esc(v.name)}</a><br><span style="font-weight:normal;color:#6b6878;font-size:13px">${esc(v.address)}, ${esc(v.city)}</span>`)}
       ${row('Name', esc(t.attendeeName))}
       ${row('Ticket', esc(t.ticketCategory.name))}
       ${t.seat ? row('Seat', `Section ${esc(t.seat.section)} · Row ${esc(t.seat.row)} · Seat ${t.seat.number}`) : ''}
      </table>
+     <table role="presentation" cellpadding="0" cellspacing="0" style="margin:10px 0 4px"><tr>
+       <td bgcolor="#f5f3ef" style="background:#f5f3ef;border:1px solid #e4e0d8;border-radius:10px">
+         <a href="${map}" target="_blank" style="display:inline-block;padding:10px 16px;color:${brand};font-size:14px;font-weight:bold;text-decoration:none">📍 Open in Google Maps</a>
+       </td>
+     </tr></table>
    </td></tr>
    <tr><td bgcolor="#ffffff" style="background:#ffffff;padding:8px 24px"><div style="border-top:2px dashed #e4e0d8;height:1px;line-height:1px">&nbsp;</div></td></tr>
    <tr><td bgcolor="#ffffff" align="center" style="background:#ffffff;padding:12px 24px 8px">

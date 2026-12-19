@@ -22,6 +22,8 @@ function decide(ticket: LocalTicket | null, eventCancelled: boolean): OfflineDec
   if (!ticket) return { result: 'REJECTED', offline: true, reason: 'INVALID', notOnList: true };
   if (eventCancelled || ticket.status === 'VOID') return { result: 'REJECTED', offline: true, reason: 'EVENT_CANCELLED' };
   if (ticket.status === 'REFUNDED') return { result: 'REJECTED', offline: true, reason: 'REFUNDED' };
+  // A guest invitation the organiser withdrew
+  if (ticket.status === 'CANCELLED') return { result: 'REJECTED', offline: true, reason: 'INVITATION_CANCELLED' };
   if (ticket.status === 'USED') {
     return { result: 'REJECTED', offline: true, reason: 'ALREADY_USED', ...(ticket.usedAt ? { usedAt: ticket.usedAt } : {}) };
   }

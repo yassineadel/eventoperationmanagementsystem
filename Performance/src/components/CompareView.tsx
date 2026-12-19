@@ -3,7 +3,7 @@ import type { LevelResult, Run } from '../types'
 
 function Delta({ before, after, higherIsBetter }: { before: number | null; after: number | null; higherIsBetter?: boolean }) {
   const d = delta(before, after, higherIsBetter)
-  if (!d) return <span className="delta neutral">—</span>
+  if (!d) return <span className="delta neutral">-</span>
   return <span className={`delta ${d.neutral ? 'neutral' : d.better ? 'better' : 'worse'}`}>{d.text}</span>
 }
 
