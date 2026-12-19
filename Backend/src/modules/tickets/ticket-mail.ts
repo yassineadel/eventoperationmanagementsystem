@@ -1,6 +1,5 @@
 import QRCode from 'qrcode'
 import prisma from '../../config/db'
-import { env } from '../../config/env'
 import { transporter } from '../../config/mailer'
 
 // .test addresses are reserved for test data (RFC 2606): never send them real email
@@ -74,7 +73,6 @@ export const sendTicketEmail = async (ticketId: string) => {
         <td style="padding:6px 0;color:#1d1b26;font-size:15px;font-weight:bold">${value}</td></tr>`
 
   await send({
-    from: `"Hafletna" <${env.MAIL_USER}>`,
     to: t.holder.email,
     subject: `🎟 Your ticket for ${t.event.name}`,
     text: `${t.event.name}
@@ -158,7 +156,6 @@ export const sendRefundEmail = async (refundId: string) => {
        <p style="margin:0;color:#6b6878;font-size:13px">It can take up to two weeks to appear, depending on your bank. This ticket can no longer be used.</p>`
 
   await send({
-    from: `"Hafletna" <${env.MAIL_USER}>`,
     to: r.payee.email,
     subject: `${title}: ${r.ticket.event.name}`,
     text: `${title}\n${r.ticket.event.name} (order ${r.ticket.orderItem.order.reference})\n${declined ? `Message from Hafletna: ${r.rejectionReason}` : `${amount} is on its way back to your card.`}`,
