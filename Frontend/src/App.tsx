@@ -1,4 +1,5 @@
-import PolicyPage, { ContactPage, policyKeys } from './Policies'
+import PolicyPage, { ContactPage } from './Policies'
+import { policyKeys } from './policyPages'
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { lazy, Suspense } from 'react';
 import Homepage from './Components/Homepage/Homepage';
@@ -55,10 +56,16 @@ const UserListPage = lazy(() => import('./Components/Admin/UserListPage'));
 const UserDetailPage = lazy(() => import('./Components/Admin/UserDetailPage'));
 // The admin console (reads and writes the real database). Loaded only when an admin opens it.
 const ConsoleLayout = lazy(() => import('./Components/Console/ConsoleLayout'));
+// Section guards for console pages (the server checks access on every request as well)
+const RequireSection = lazy(() => import('./Components/Console/access').then((m) => ({ default: m.RequireSection })));
+const ConsoleHome = lazy(() => import('./Components/Console/access').then((m) => ({ default: m.ConsoleHome })));
 const DashboardPage = lazy(() => import('./Components/Console/DashboardPage'));
 const ConsoleEvents = lazy(() => import('./Components/Console/EventsPage'));
 const ConsoleEvent = lazy(() => import('./Components/Console/EventPage'));
 const ConsoleEventForm = lazy(() => import('./Components/Console/EventFormPage'));
+const ConsoleInvitations = lazy(() => import('./Components/Console/InvitationsPage'));
+const ConsoleInvitationEvents = lazy(() => import('./Components/Console/InvitationEventsPage'));
+const ConsoleAccess = lazy(() => import('./Components/Console/AccessPage'));
 const ConsoleOrders = lazy(() => import('./Components/Console/OrdersPages').then((m) => ({ default: m.OrdersPage })));
 const ConsoleOrder = lazy(() => import('./Components/Console/OrdersPages').then((m) => ({ default: m.OrderPage })));
 const ConsoleTickets = lazy(() => import('./Components/Console/TicketsPages').then((m) => ({ default: m.TicketsPage })));
@@ -119,25 +126,28 @@ function App() {
           <Route path="/auth/callback" element={<AuthCallback />} />
           {/* Admin console: admins only, every page reads and writes the database */}
           <Route path="/admin" element={<Suspense fallback={null}><ConsoleLayout /></Suspense>}>
-            <Route index element={<DashboardPage />} />
-            <Route path="events" element={<ConsoleEvents />} />
-            <Route path="events/new" element={<ConsoleEventForm />} />
-            <Route path="events/:eventId" element={<ConsoleEvent />} />
-            <Route path="events/:eventId/edit" element={<ConsoleEventForm />} />
-            <Route path="orders" element={<ConsoleOrders />} />
-            <Route path="orders/:orderId" element={<ConsoleOrder />} />
-            <Route path="tickets" element={<ConsoleTickets />} />
-            <Route path="tickets/:ticketId" element={<ConsoleTicket />} />
-            <Route path="refunds" element={<ConsoleRefunds />} />
-            <Route path="users" element={<ConsoleUsers />} />
-            <Route path="users/:userId" element={<ConsoleUser />} />
-            <Route path="venues" element={<ConsoleVenues />} />
-            <Route path="venues/new" element={<ConsoleVenueForm />} />
-            <Route path="venues/:slug" element={<ConsoleVenue />} />
-            <Route path="venues/:slug/edit" element={<ConsoleVenueForm />} />
-            <Route path="staff" element={<ConsoleStaff />} />
-            <Route path="site-pages" element={<SiteEditor />} />
-            <Route path="activity" element={<ConsoleActivity />} />
+            <Route index element={<ConsoleHome><DashboardPage /></ConsoleHome>} />
+            <Route path="events" element={<RequireSection section="EVENTS"><ConsoleEvents /></RequireSection>} />
+            <Route path="events/new" element={<RequireSection section="EVENTS"><ConsoleEventForm /></RequireSection>} />
+            <Route path="events/:eventId" element={<RequireSection section="EVENTS"><ConsoleEvent /></RequireSection>} />
+            <Route path="events/:eventId/edit" element={<RequireSection section="EVENTS"><ConsoleEventForm /></RequireSection>} />
+            <Route path="events/:eventId/invitations" element={<RequireSection section="INVITATIONS"><ConsoleInvitations /></RequireSection>} />
+            <Route path="invitations" element={<RequireSection section="INVITATIONS"><ConsoleInvitationEvents /></RequireSection>} />
+            <Route path="orders" element={<RequireSection section="ORDERS_TICKETS"><ConsoleOrders /></RequireSection>} />
+            <Route path="orders/:orderId" element={<RequireSection section="ORDERS_TICKETS"><ConsoleOrder /></RequireSection>} />
+            <Route path="tickets" element={<RequireSection section="ORDERS_TICKETS"><ConsoleTickets /></RequireSection>} />
+            <Route path="tickets/:ticketId" element={<RequireSection section="ORDERS_TICKETS"><ConsoleTicket /></RequireSection>} />
+            <Route path="refunds" element={<RequireSection section="REFUNDS"><ConsoleRefunds /></RequireSection>} />
+            <Route path="users" element={<RequireSection section="CUSTOMERS"><ConsoleUsers /></RequireSection>} />
+            <Route path="users/:userId" element={<RequireSection section="CUSTOMERS"><ConsoleUser /></RequireSection>} />
+            <Route path="venues" element={<RequireSection section="VENUES"><ConsoleVenues /></RequireSection>} />
+            <Route path="venues/new" element={<RequireSection section="VENUES"><ConsoleVenueForm /></RequireSection>} />
+            <Route path="venues/:slug" element={<RequireSection section="VENUES"><ConsoleVenue /></RequireSection>} />
+            <Route path="venues/:slug/edit" element={<RequireSection section="VENUES"><ConsoleVenueForm /></RequireSection>} />
+            <Route path="staff" element={<RequireSection section="GATE_STAFF"><ConsoleStaff /></RequireSection>} />
+            <Route path="site-pages" element={<RequireSection section="SITE_PAGES"><SiteEditor /></RequireSection>} />
+            <Route path="activity" element={<RequireSection section="ACTIVITY"><ConsoleActivity /></RequireSection>} />
+            <Route path="access" element={<RequireSection section="SUPER"><ConsoleAccess /></RequireSection>} />
           </Route>
           {/* The first admin console design (sample data), kept for reference */}
           {import.meta.env.DEV && <Route path="/admin-preview" element={<RequireAdmin />}>

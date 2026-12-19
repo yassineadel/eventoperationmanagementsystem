@@ -6,7 +6,8 @@ import { Prisma } from '@prisma/client'
 import prisma from '../../config/db'
 import { env } from '../../config/env'
 import { guardTx } from '../../utils/guardTx'
-import type { ScanMethod, ScanRejectReason, ScanResult, StaffRole } from '@prisma/client'
+import { appAccess } from '../../utils/access'
+import type { AppPermission, InvitationGroup, InvitationStatus, ScanMethod, ScanRejectReason, ScanResult, StaffRole, TicketStatus } from '@prisma/client'
 
 // An error that carries the HTTP status to send back (401, 403…)
 export class GateError extends Error {
@@ -17,7 +18,10 @@ export class GateError extends Error {
 
 export const login = async (username: string, password: string, deviceIdentifier?: string) => {
   // 1. Find the staff member
-  const staff = await prisma.staffAccount.findUnique({ where: { username } })
+  const staff = await prisma.staffAccount.findUnique({
+    where: { username },
+    include: { linkedUser: { select: { email: true, role: true, isBlocked: true } } },
+  })
 
   // 2. Check the password against the stored hash.
   //    Same message for "no such user" and "wrong password", so an attacker
@@ -39,9 +43,28 @@ export const login = async (username: string, password: string, deviceIdentifier
   // 5. Send back the token and some basic info. Never send the password hash.
   return {
     token,
-    staff: { id: staff.id, fullName: staff.fullName, role: staff.role },
+    staff: staffView(staff),
   }
 }
+
+// What the app shows and allows for this account: its abilities decide which screens appear
+// (the server checks them again on every request).
+const staffView = (staff: {
+  id: string; fullName: string; role: StaffRole; appPermissions: AppPermission[]
+  linkedUser: { email: string; role: string; isBlocked: boolean } | null
+}) => {
+  const linkedUser = staff.linkedUser && !staff.linkedUser.isBlocked ? staff.linkedUser : null
+  const access = appAccess({ ...staff, linkedUser })
+  return { id: staff.id, fullName: staff.fullName, role: staff.role, superAdmin: access.superAdmin, permissions: access.permissions }
+}
+
+/** Who is calling, as protectGate put it on the request */
+export type GateCaller = { staffId: string; role: StaffRole; superAdmin: boolean; permissions: AppPermission[] }
+
+// Scanning and the guest list work at every event for app admins (as before abilities existed) and
+// super admins; scanners, and app admins who only handle invitations, see their assigned events.
+const seesAllEvents = (who: Omit<GateCaller, 'staffId'>) =>
+  who.superAdmin || (who.role === 'APP_ADMIN' && who.permissions.some((p) => p === 'SCAN' || p === 'GUEST_LIST'))
 
 /**
  * The staff member's details, for GET /api/gate/me
@@ -49,10 +72,13 @@ export const login = async (username: string, password: string, deviceIdentifier
 export const getStaff = async (staffId: string) => {
   const staff = await prisma.staffAccount.findUnique({
     where: { id: staffId },
-    select: { id: true, fullName: true, username: true, role: true },
+    select: {
+      id: true, fullName: true, username: true, role: true, appPermissions: true,
+      linkedUser: { select: { email: true, role: true, isBlocked: true } },
+    },
   })
   if (!staff) throw new GateError('Staff account not found', 404)
-  return staff
+  return { ...staffView(staff), username: staff.username }
 }
 
 /**
@@ -80,7 +106,7 @@ const gateEvents = (): Prisma.EventWhereInput =>
  * The events this staff member can scan: assigned ones for scanners, all for app admins.
  * Only events that haven't ended yet. No prices (FR-APP-08).
  */
-export const getAssignedEvents = async (staffId: string, role: StaffRole) => {
+export const getAssignedEvents = async (staffId: string, who: Omit<GateCaller, 'staffId'>) => {
   const now = new Date()
   // An event that started up to a day ago may still be running; the exact end is checked below
   const oneDayAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000)
@@ -90,23 +116,44 @@ export const getAssignedEvents = async (staffId: string, role: StaffRole) => {
       ...gateEvents(),
       status: 'PUBLISHED',
       startAt: { gte: oneDayAgo },
-      // App admins see every event; scanners only those they are assigned to, while the assignment is active
-      ...(role === 'APP_ADMIN' ? {} : { staffAssignments: { some: activeAssignment(staffId, now) } }),
+      // See seesAllEvents; otherwise only events with an active assignment
+      ...(seesAllEvents(who) ? {} : { staffAssignments: { some: activeAssignment(staffId, now) } }),
     },
-    select: { id: true, name: true, startAt: true, durationMinutes: true, venue: { select: { name: true, type: true } } },
+    select: {
+      id: true, name: true, startAt: true, durationMinutes: true, venue: { select: { name: true, type: true } },
+      staffAssignments: { where: activeAssignment(staffId, now), select: { id: true }, take: 1 },
+    },
     orderBy: { startAt: 'asc' },
   })
 
   return events
     // ends = start + duration; drop the ones already over
     .filter((e) => e.startAt.getTime() + e.durationMinutes * 60_000 >= now.getTime())
-    .map((e) => ({ id: e.id, name: e.name, venueName: e.venue.name, startAt: e.startAt, seated: e.venue.type === 'SEATED' }))
+    .map((e) => ({
+      id: e.id, name: e.name, venueName: e.venue.name, startAt: e.startAt, seated: e.venue.type === 'SEATED',
+      // invitations can be sent from the app only for assigned events (super admins: any)
+      assigned: e.staffAssignments.length > 0,
+    }))
 }
 
 /**
  * May this staff member work the gate of this event at `at`? One query: the event (inside the gate-app
  * cutoff) with this staff member's active assignment joined in. App admins may work any gate-app event.
  */
+/**
+ * For invitations from the app: the event must be in the gate app and the caller assigned to it right
+ * now. Super admins may use any event in the app.
+ */
+export const assertInvitationEvent = async (who: GateCaller, eventId: string) => {
+  const now = new Date()
+  const event = await prisma.event.findFirst({
+    where: { id: eventId, ...gateEvents() },
+    select: { id: true, staffAssignments: { where: activeAssignment(who.staffId, now), select: { id: true }, take: 1 } },
+  })
+  if (!event) throw new GateError('This event is not available in the gate app', 404)
+  if (!who.superAdmin && event.staffAssignments.length === 0) throw new GateError('You are not assigned to this event', 403)
+}
+
 const assertGateAccess = async (staffId: string, role: StaffRole, eventId: string, at: Date) => {
   const event = await prisma.event.findFirst({
     where: { id: eventId, ...gateEvents() },
@@ -172,21 +219,38 @@ export const getEventManifest = async (staffId: string, role: StaffRole, eventId
     },
   })
 
+  // Guest invitations go on the same list, so the phone checks them offline exactly like tickets.
+  // A cancelled one is sent as CANCELLED, so a phone that saved it before turns it away.
+  const invitations = await prisma.invitation.findMany({
+    where: { eventId, ...(since ? { updatedAt: { gt: new Date(since.getTime() - SYNC_OVERLAP_MS) } } : {}) },
+    select: { id: true, qrToken: true, status: true, usedAt: true, guestName: true, group: true },
+  })
+
   return {
     eventId,
     // A cancelled event turns every ticket away, also offline
     eventStatus: event.status,
     generatedAt,
     full: !since,
-    tickets: tickets.map((t) => ({
-      id: t.id,
-      qrHash: qrHash(t.qrToken),
-      attendeeName: t.attendeeName,
-      category: t.ticketCategory.name,
-      ...(t.seat ? { seat: seatLabel(t.seat) } : {}),
-      status: t.status,
-      usedAt: t.usedAt,
-    })),
+    tickets: [
+      ...tickets.map((t) => ({
+        id: t.id,
+        qrHash: qrHash(t.qrToken),
+        attendeeName: t.attendeeName,
+        category: t.ticketCategory.name,
+        ...(t.seat ? { seat: seatLabel(t.seat) } : {}),
+        status: t.status as TicketStatus | InvitationStatus,
+        usedAt: t.usedAt,
+      })),
+      ...invitations.map((i) => ({
+        id: i.id,
+        qrHash: qrHash(i.qrToken),
+        attendeeName: i.guestName,
+        category: invitationLabel(i.group),
+        status: i.status as TicketStatus | InvitationStatus,
+        usedAt: i.usedAt,
+      })),
+    ],
   }
 }
 
@@ -265,6 +329,94 @@ const rejectReasonFor = (t: ScanTicket, eventId: string): ScanRejectReason | nul
   return null
 }
 
+// ─── Guest invitations at the gate ──────────────────────────────────────────
+// An invitation code is not a ticket, so it is looked up only when no ticket has that code (or id).
+// The rules follow the ticket ones; its scans are saved with invitationId instead of ticketId.
+
+const invitationLabel = (g: InvitationGroup) => (g === 'FAMILY' ? 'Family invitation' : 'Friends invitation')
+
+const scanInvitationSelect = {
+  id: true,
+  eventId: true,
+  status: true,
+  usedAt: true,
+  guestName: true,
+  group: true,
+  event: { select: { status: true } },
+} as const
+
+type ScanInvitation = Prisma.InvitationGetPayload<{ select: typeof scanInvitationSelect }>
+
+const findInvitation = (lookup: TicketLookup) =>
+  prisma.invitation.findUnique({
+    where: lookup.method === 'QR' ? { qrToken: lookup.code } : { id: lookup.ticketId },
+    select: scanInvitationSelect,
+  })
+
+const acceptedInvitation = (i: ScanInvitation): ScanResponse => ({
+  result: 'ACCEPTED',
+  attendeeName: i.guestName,
+  category: invitationLabel(i.group),
+})
+
+const rejectedInvitation = (reason: ScanRejectReason, i?: ScanInvitation | null): ScanResponse => ({
+  result: 'REJECTED',
+  reason,
+  ...(reason === 'ALREADY_USED' && i?.usedAt ? { usedAt: i.usedAt } : {}),
+})
+
+const invitationRejectReason = (i: ScanInvitation, eventId: string): ScanRejectReason | null => {
+  if (i.eventId !== eventId) return 'WRONG_EVENT'
+  if (i.event.status === 'CANCELLED') return 'EVENT_CANCELLED'
+  if (i.status === 'CANCELLED') return 'INVITATION_CANCELLED'
+  if (i.status === 'USED') return 'ALREADY_USED'
+  return null
+}
+
+type BaseRecord = Omit<Prisma.ScanRecordUncheckedCreateInput, 'result' | 'rejectReason' | 'isConflict' | 'ticketId' | 'invitationId'>
+
+/** Admit an invitation online, exactly once, with the same "only if still VALID" update as tickets. */
+const checkInInvitation = async (inv: ScanInvitation, eventId: string, record: BaseRecord, now: Date): Promise<ScanResponse> => {
+  const base = { ...record, ticketId: null, invitationId: inv.id }
+  const reason = invitationRejectReason(inv, eventId)
+  if (reason) {
+    await prisma.scanRecord.create({ data: { ...base, result: 'REJECTED', rejectReason: reason } })
+    return rejectedInvitation(reason, inv)
+  }
+  const admitted = await prisma.$transaction(async (tx) => {
+    await guardTx(tx)
+    const { count } = await tx.invitation.updateMany({ where: { id: inv.id, status: 'VALID' }, data: { status: 'USED', usedAt: now } })
+    const won = count === 1
+    await tx.scanRecord.create({ data: { ...base, result: won ? 'ACCEPTED' : 'REJECTED', rejectReason: won ? null : 'ALREADY_USED' } })
+    return won
+  })
+  if (admitted) return acceptedInvitation(inv)
+  const used = await prisma.invitation.findUnique({ where: { id: inv.id }, select: scanInvitationSelect })
+  return rejectedInvitation('ALREADY_USED', used)
+}
+
+/** Record an invitation the phone let in or turned away offline (see saveOfflineScan). */
+const saveOfflineInvitationScan = async (
+  scan: OfflineScan, inv: ScanInvitation, record: BaseRecord, scannedAt: Date,
+): Promise<OfflineScanOutcome> => {
+  const base = { ...record, ticketId: null, invitationId: inv.id }
+  if (scan.localResult === 'REJECTED') {
+    await prisma.scanRecord.create({ data: { ...base, result: 'REJECTED', rejectReason: scan.localReason ?? 'INVALID' } })
+    return { clientScanId: scan.clientScanId, status: 'SAVED', result: 'REJECTED', conflict: false }
+  }
+  const conflictReason = await prisma.$transaction(async (tx) => {
+    await guardTx(tx)
+    let reason = invitationRejectReason(inv, scan.eventId)
+    if (!reason) {
+      const { count } = await tx.invitation.updateMany({ where: { id: inv.id, status: 'VALID' }, data: { status: 'USED', usedAt: scannedAt } })
+      if (count === 0) reason = 'ALREADY_USED'
+    }
+    await tx.scanRecord.create({ data: { ...base, result: 'ACCEPTED', rejectReason: reason, isConflict: reason !== null } })
+    return reason
+  })
+  return { clientScanId: scan.clientScanId, status: 'SAVED', result: 'ACCEPTED', conflict: conflictReason !== null }
+}
+
 /**
  * Answer a scan that was already saved, by rebuilding its result from the saved record.
  * The app re-sends a scan after a network error; the second copy must change nothing.
@@ -272,12 +424,15 @@ const rejectReasonFor = (t: ScanTicket, eventId: string): ScanRejectReason | nul
 const replayScan = async (clientScanId: string, staffId: string): Promise<ScanResponse> => {
   const record = await prisma.scanRecord.findUniqueOrThrow({
     where: { clientScanId },
-    select: { staffId: true, result: true, rejectReason: true, ticket: { select: scanTicketSelect } },
+    select: { staffId: true, result: true, rejectReason: true, ticket: { select: scanTicketSelect }, invitation: { select: scanInvitationSelect } },
   })
   // Scan ids are made on each device, so another staff member using the same id is a mistake.
   // Refuse it instead of showing them someone else's scan.
   if (record.staffId !== staffId) throw new GateError('This scan id has already been used', 409)
 
+  if (record.invitation) {
+    return record.result === 'ACCEPTED' ? acceptedInvitation(record.invitation) : rejectedInvitation(record.rejectReason ?? 'INVALID', record.invitation)
+  }
   if (record.result === 'ACCEPTED' && record.ticket) return accepted(record.ticket)
   return rejected(record.rejectReason ?? 'INVALID', record.ticket)
 }
@@ -304,8 +459,9 @@ export const checkIn = async (input: CheckInInput): Promise<ScanResponse> => {
   // 3. The device that scanned
   const device = await touchDevice(deviceIdentifier, now)
 
-  // 4. Find the ticket and decide
+  // 4. Find the ticket (or, failing that, a guest invitation) and decide
   const ticket = await findTicket(input)
+  const invitation = ticket ? null : await findInvitation(input)
   const reason = ticket ? rejectReasonFor(ticket, eventId) : 'INVALID'
 
   // The scan record, without its result yet (filled in below)
@@ -322,6 +478,8 @@ export const checkIn = async (input: CheckInInput): Promise<ScanResponse> => {
   }
 
   try {
+    if (invitation) return await checkInInvitation(invitation, eventId, record, now)
+
     // 5a. Rejected: just save the record
     if (reason || !ticket) {
       const finalReason = reason ?? 'INVALID'
@@ -457,6 +615,7 @@ export const syncOfflineScans = async ({ staffId, role, deviceIdentifier, scans 
 const saveOfflineScan = async (scan: OfflineScan, scannedAt: Date, staffId: string, deviceId: string): Promise<OfflineScanOutcome> => {
   const { clientScanId, eventId } = scan
   const ticket = await findTicket(scan)
+  const invitation = ticket ? null : await findInvitation(scan)
   const record = {
     clientScanId,
     eventId,
@@ -468,6 +627,8 @@ const saveOfflineScan = async (scan: OfflineScan, scannedAt: Date, staffId: stri
     scannedAt,
     recordedOffline: true,
   }
+
+  if (invitation) return saveOfflineInvitationScan(scan, invitation, record, scannedAt)
 
   // Turned away at the gate: record why, and leave the ticket as it is
   if (scan.localResult === 'REJECTED') {

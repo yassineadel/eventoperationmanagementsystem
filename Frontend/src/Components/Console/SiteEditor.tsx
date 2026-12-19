@@ -1,7 +1,7 @@
 ﻿import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { patchJson } from '../../lib/api'
-import { policyKeys, usePages, type Policy, type Copy, type Contact } from '../../Policies'
+import { policyKeys, usePages, type Policy, type Copy, type Contact } from '../../policyPages'
 import { Loading } from './ui'
 
 const titles = { terms: 'Terms and Conditions', privacy: 'Privacy Policy', refunds: 'Refund Policy', contact: 'Contact us' }

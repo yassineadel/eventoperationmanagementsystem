@@ -4,6 +4,7 @@ import { api, type EventDetail, type TicketCategory } from './api'
 import { Badge, Card, Confirm, Empty, ErrorBox, Field, KeyValue, Loading, Modal, PageHeader, Progress, Stat } from './ui'
 import { dateTime, egp, num, title } from './format'
 import { useAction, useLoad } from './hooks'
+import { useAccess } from './accessModel'
 
 type CatForm = { id?: string; categoryKey: string; name: string; description: string; price: string; serviceFeePercent: string }
 
@@ -12,6 +13,7 @@ export default function EventPage() {
   const navigate = useNavigate()
   const { data: e, error, loading, reload } = useLoad(() => api.get<EventDetail>(`/events/${eventId}`), [eventId])
   const { run } = useAction()
+  const { can } = useAccess()
   const [dialog, setDialog] = useState<'publish' | 'cancel' | 'delete' | null>(null)
   const [cat, setCat] = useState<CatForm | null>(null)
   const [removeCat, setRemoveCat] = useState<TicketCategory | null>(null)
@@ -97,9 +99,18 @@ export default function EventPage() {
           ['Sales window', e.salesOpenAt || e.salesCloseAt ? `${e.salesOpenAt ? dateTime(e.salesOpenAt) : 'Now'} → ${e.salesCloseAt ? dateTime(e.salesCloseAt) : 'event start'}` : 'Until the event starts'],
           ['Created by', e.createdBy.fullName], ['Published', e.publishedAt ? dateTime(e.publishedAt) : '-'],
         ]} /></Card>
+        {can('INVITATIONS') && <Card title="Guest invitations" actions={<Link className="cx-btn is-small is-primary" to={`/admin/events/${e.id}/invitations`}>{e.invitationQuota ? 'Manage' : 'Set up'}</Link>}>
+          {e.invitationQuota ? <>
+            <Progress value={e.invitationsSent} max={e.invitationQuota} />
+            <p className="cx-muted cx-small" style={{ margin: '8px 0 0' }}>{num(e.invitationsSent)} of {num(e.invitationQuota)} sent to family and friends. Each has its own QR code.</p>
+          </> : <Empty>Invite family and friends for free, up to a limit you set. Each guest gets a QR code by email.</Empty>}
+          {e.invitationArea && <p className="cx-muted cx-small" style={{ margin: '10px 0 0' }}>Guests stand in the <b>{e.invitationArea.label}</b> area ({num(e.invitationArea.capacity)} places). It is never sold as tickets.</p>}
+        </Card>}
         <Card title="Shortcuts"><div className="cx-stack" style={{ gap: 8 }}>
-          <Link className="cx-btn" to={`/admin/orders?eventId=${e.id}`}>Orders for this event</Link>
-          <Link className="cx-btn" to={`/admin/tickets?eventId=${e.id}`}>Tickets for this event</Link>
+          {can('ORDERS_TICKETS') ? <>
+            <Link className="cx-btn" to={`/admin/orders?eventId=${e.id}`}>Orders for this event</Link>
+            <Link className="cx-btn" to={`/admin/tickets?eventId=${e.id}`}>Tickets for this event</Link>
+          </> : <span className="cx-muted cx-small">Orders and tickets need the Orders & tickets section.</span>}
         </div></Card>
         <Card title="Gate staff" actions={<Link className="cx-btn is-small is-ghost" to="/admin/staff">Manage</Link>}>
           {e.staffAssignments.length ? <div className="cx-list">{e.staffAssignments.map((a) => <div key={a.id} className="cx-list-row"><span className="cx-strong">{a.staff.fullName}</span><span className="cx-muted cx-mono">{a.staff.username}</span></div>)}</div>
@@ -108,7 +119,9 @@ export default function EventPage() {
         <Card title="Offline admissions to review">
           <p className="cx-muted cx-small" style={{ marginTop: 0 }}>{num(e.stats.offlineScans)} scan{e.stats.offlineScans === 1 ? '' : 's'} recorded by phones while offline. Listed here: guests let in offline with a ticket already used, refunded or cancelled.</p>
           {e.gateConflicts.length ? <div className="cx-list">{e.gateConflicts.map((c) => <div key={c.id} className="cx-list-row">
-            <span className="cx-two"><span>{c.ticket ? <Link className="cx-strong" to={`/admin/tickets/${c.ticket.id}`}>{c.ticket.attendeeName}</Link> : <span className="cx-strong">Unknown QR code</span>} <Badge value="CONFLICT" label={c.rejectReason ? title(c.rejectReason) : 'Conflict'} /></span>
+            <span className="cx-two"><span>{c.ticket ? <Link className="cx-strong" to={`/admin/tickets/${c.ticket.id}`}>{c.ticket.attendeeName}</Link>
+              : c.invitation ? <Link className="cx-strong" to={`/admin/events/${e.id}/invitations`}>{c.invitation.guestName} (invitation)</Link>
+              : <span className="cx-strong">Unknown QR code</span>} <Badge value="CONFLICT" label={c.rejectReason ? title(c.rejectReason) : 'Conflict'} /></span>
               <span className="cx-muted cx-small">{c.staff.fullName} · {title(c.method)} · {dateTime(c.scannedAt)}</span></span>
           </div>)}</div> : <Empty>No conflicts.</Empty>}
         </Card>

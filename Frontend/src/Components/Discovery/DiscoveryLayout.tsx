@@ -1,5 +1,5 @@
 import { Outlet, useLocation } from 'react-router-dom'
-import { policyKeys } from '../../Policies'
+import { policyKeys } from '../../policyPages'
 import { Suspense } from 'react'
 import { usePreferences } from '../Auth/preferences'
 import { homeStrings } from '../Homepage/strings'

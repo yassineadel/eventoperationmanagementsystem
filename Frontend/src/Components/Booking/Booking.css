@@ -152,6 +152,15 @@
 .booking-map-zone.is-full { background: repeating-linear-gradient(135deg, transparent 0 7px, var(--home-line) 8px 9px), var(--home-surface); color: var(--home-muted); border-color: var(--home-muted); }
 .booking-zone-number { position: absolute; inset-inline-start: 18px; top: 20px; font-size: 12px; opacity: .65; }
 .booking-zone-entry { color: var(--home-muted); font-size: 25px; line-height: 1; }
+/* floor plan (standing venues whose layout places the stage) */
+.booking-page .vp-tone-invite { --zone-color: #e0569b; }
+.booking-floor-plan { padding: 12px; border-radius: 14px; background: var(--home-surface); border: 1px solid var(--home-line); }
+.booking-floor-key { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 14px 2px 0; padding: 0; list-style: none; font-size: 13px; font-weight: 600; color: var(--home-muted); }
+.booking-floor-key li { display: inline-flex; align-items: center; gap: 8px; }
+.booking-floor-key li.is-active { color: var(--zone-color); }
+.booking-floor-key .booking-category-dot { margin-top: 0; }
+.booking-floor-key .is-invite .booking-category-dot { background: repeating-linear-gradient(135deg, var(--zone-color) 0 2px, transparent 2px 4px); border: 1px solid var(--zone-color); }
+.booking-floor-key small { padding: 2px 8px; border-radius: 99px; background: color-mix(in srgb, var(--zone-color) 12%, var(--home-surface)); color: var(--zone-color); font-size: 11px; font-weight: 700; }
 .booking-zone-options { margin-top: 26px; }
 .booking-zone-options > h2 { margin-bottom: 18px; font-size: 29px; }
 .booking-zone-option { display: flex; align-items: flex-start; gap: 18px; margin-top: 14px; padding: 22px; border: 1px solid var(--home-line); border-radius: 13px; background: var(--home-surface); scroll-margin-top: 100px; }
@@ -289,6 +298,7 @@
   .booking-category-key > div > div { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 12px; }
   .booking-category-key span:not(.booking-category-dot) { margin-top: 0; }
   .booking-zone-plan { padding: 14px 5px 20px; gap: 12px; }
+  .booking-floor-plan { padding: 6px; }
   .booking-standing-stage { width: 82%; }
   .booking-map-zone { min-height: 94px; padding-inline: 30px; width: 93%; }
   .booking-map-zone:nth-of-type(1) { width: 85%; }

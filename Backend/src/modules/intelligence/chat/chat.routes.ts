@@ -2,6 +2,7 @@ import { Router } from 'express'
 import { chat, mood, voiceTicket } from './chat.controller'
 import { assistantLimiter } from '../../../middleware/rateLimit.middleware'
 import { identifyUser, protect, restrictTo } from '../../../middleware/auth.middleware'
+import { requireSection } from '../../../utils/access'
 
 // Mounted at /api/assistant
 const router = Router()
@@ -14,6 +15,6 @@ router.post('/chat', assistantLimiter, identifyUser, chat)
 router.post('/voice-ticket', assistantLimiter, identifyUser, voiceTicket)
 
 // Administrators: how customers felt when asking the chatbot (no message text is stored)
-router.get('/mood', protect, restrictTo('ADMIN'), mood)
+router.get('/mood', protect, restrictTo('ADMIN'), requireSection('DASHBOARD'), mood)
 
 export default router

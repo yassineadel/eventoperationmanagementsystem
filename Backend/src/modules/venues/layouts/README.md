@@ -9,7 +9,7 @@ for the project**. They are not the venues' official seat maps.
 | File | Type | Capacity |
 |---|---|---|
 | `cairo-opera-house-small-hall.json` | SEATED | 240 (Orchestra 160, Balcony 80) |
-| `al-manara-arena.json` | STANDING | 2000 (3 zones) |
+| `al-manara-arena.json` | STANDING | 2000 (Front Stage 600, VIP 300, General Admission 950, Family & Friends 150 for invited guests) |
 
 ## Common fields
 
@@ -21,6 +21,9 @@ for the project**. They are not the venues' official seat maps.
 | `type` | `SEATED` or `STANDING`. Decides which of `sections` / `zones` is used. |
 | `capacity` | Total admissions. Must equal the sum of seats or zone capacities. |
 | `categories` | Category **keys** the venue offers. Prices are NOT here: the admin sets price and service fee per category when creating an event (FR-ADM-07). |
+| `categories[].invitationOnly` | Optional. `true` keeps the area for invited guests (e.g. Family & Friends): it is drawn on the map but never sold, and an event's invitation limit can't exceed its places. |
+| `stage` | `position` (top, bottom, left, right). Optional `area` and `runway` rectangles draw the stage exactly where it stands. |
+| `aspect` | Optional width ÷ height of the plan drawing (default 1.2), so the plan keeps the venue's real proportions. |
 
 ## SEATED: `sections`
 
@@ -31,7 +34,12 @@ Every seat belongs to exactly one category because the category is set per row (
 ## STANDING: `zones`
 
 Each zone has a `category`, a `capacity`, and a rectangle (`x`, `y`, `width`, `height`) in a
-0–100 coordinate space, so the frontend can draw where the zone sits (FR-TKT-20).
+0-100 coordinate space, so the frontend can draw where the zone sits (FR-TKT-20).
+A zone that isn't a rectangle adds `points`, its outline as `[x, y]` corners inside that rectangle
+(Al Manara's General Admission is a trapezoid that widens toward the back).
+
+When `stage.area` is set, the booking page draws the venue as a floor plan (stage, runway, every
+zone in place, invitation areas marked). Without it, zones are listed under the stage as before.
 
 ## Validation rules (enforced by the loader)
 

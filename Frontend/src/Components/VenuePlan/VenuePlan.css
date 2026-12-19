@@ -1,0 +1,30 @@
+/* Venue floor plan. Colours follow Hafletna's Electric Blue identity; each zone's colour comes from
+   --zone-color (set by the page's tone class or by the zone itself). */
+.vp { display: block; width: 100%; height: auto; overflow: visible; font-family: inherit; user-select: none; -webkit-tap-highlight-color: transparent; }
+.vp-paper { fill: #f7f9ff; stroke: #e1e9fd; stroke-width: .3; }
+.vp-grid-line { fill: none; stroke: #e1e9fd; stroke-width: .12; }
+.vp-hatch-line { stroke: var(--zone-color, #8fb0ff); stroke-width: .35; opacity: .45; }
+
+.vp-zone { --zone-color: #4c7dff; outline: none; }
+.vp-zone .vp-shape { fill: color-mix(in srgb, var(--zone-color) 14%, #ffffff); stroke: var(--zone-color); stroke-width: .35; stroke-linejoin: round; transition: fill .2s, stroke-width .2s; }
+.vp-hatch .vp-shape { fill: url(#vp-hatch); stroke: none; pointer-events: none; }
+.vp-zone.is-interactive { cursor: pointer; }
+.vp-zone.is-interactive:hover .vp-shape { fill: color-mix(in srgb, var(--zone-color) 24%, #ffffff); }
+.vp-zone.is-selected .vp-shape { fill: color-mix(in srgb, var(--zone-color) 32%, #ffffff); stroke-width: .8; }
+.vp-zone.is-interactive:focus-visible .vp-shape { stroke-width: .9; stroke: #17123a; }
+.vp-zone.is-full .vp-shape, .vp-zone.is-off .vp-shape { fill: #f1f3f9; stroke: #a9b4d8; stroke-dasharray: 1 .7; }
+.vp-zone.is-full, .vp-zone.is-off { --zone-color: #a9b4d8; }
+.vp-zone.is-invitation .vp-shape { stroke-dasharray: 1.2 .8; }
+
+.vp-text { pointer-events: none; }
+.vp-label { fill: #17123a; text-anchor: middle; font-weight: 700; letter-spacing: -.01em; }
+.vp-zone.is-selected .vp-label { fill: color-mix(in srgb, var(--zone-color) 70%, #17123a); }
+.vp-zone.is-full .vp-label, .vp-zone.is-off .vp-label { fill: #6b7393; }
+.vp-detail { fill: color-mix(in srgb, var(--zone-color) 75%, #17123a); text-anchor: middle; font-weight: 600; }
+.vp-zone.is-full .vp-detail, .vp-zone.is-off .vp-detail { fill: #6b7393; }
+
+.vp-stage { pointer-events: none; }
+.vp-speaker { fill: #6b7393; }
+.vp-stage-label { fill: #ffffff; text-anchor: middle; font-weight: 800; letter-spacing: .3em; }
+
+@media (prefers-reduced-motion: reduce) { .vp-zone .vp-shape { transition: none; } }

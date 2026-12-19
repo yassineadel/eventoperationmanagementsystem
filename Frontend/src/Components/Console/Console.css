@@ -260,3 +260,49 @@ a.cx-list-row:hover .cx-strong { color: var(--cx-purple-text); }
 .cx-poster-controls { flex: 1 1 260px; display: grid; gap: 10px; align-content: start; }
 .cx-poster-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
 .cx-poster-error { margin: 0; color: var(--cx-red); font-size: 13px; font-weight: 600; }
+
+/* Guest invitations */
+.cx-red { color: var(--cx-red); font-weight: 600; }
+.cx-inv-rows { display: grid; gap: 10px; }
+.cx-inv-row { display: grid; grid-template-columns: 26px minmax(0, 1.1fr) minmax(0, 1.3fr) auto 36px; gap: 10px; align-items: center; }
+.cx-inv-num { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: var(--cx-purple-soft); color: var(--cx-purple-text); }
+.cx-inv-problem { grid-column: 2 / -1; margin-top: -4px; color: var(--cx-red); font-size: 12px; font-weight: 600; }
+.cx-inv-foot { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--cx-line); }
+.cx-inv-foot > span { margin-left: auto; }
+.cx-inv-quota { display: flex; gap: 10px; }
+.cx-inv-quota .cx-input { max-width: 140px; font-size: 18px; font-weight: 700; }
+.cx-inv-steps { margin: 0 0 14px; padding-left: 18px; display: grid; gap: 8px; line-height: 1.5; color: var(--cx-ink); }
+.cx-seg { display: inline-flex; padding: 3px; gap: 3px; border-radius: 11px; background: var(--cx-bg); border: 1px solid var(--cx-line); }
+.cx-seg button { font: inherit; font-size: 13px; font-weight: 700; padding: 7px 12px; border: 0; border-radius: 8px; background: transparent; color: var(--cx-muted); cursor: pointer; transition: background .15s, color .15s; }
+.cx-seg button.is-on { background: var(--cx-purple); color: #fff; box-shadow: 0 4px 12px rgba(76, 125, 255, 30%); }
+.cx-seg button:not(.is-on):hover { color: var(--cx-purple-text); }
+.cx-seg button:disabled { cursor: not-allowed; opacity: .6; }
+@media (max-width: 760px) {
+  .cx-inv-row { grid-template-columns: 26px 1fr 36px; }
+  .cx-inv-row .cx-input:nth-of-type(2), .cx-inv-row .cx-seg { grid-column: 2 / 3; }
+  .cx-inv-foot > span { margin-left: 0; }
+}
+
+/* Access (super admins) */
+.cx-access-list { display: grid; gap: 0; }
+.cx-access-row { display: grid; gap: 12px; padding: 16px 0; border-top: 1px solid var(--cx-line); }
+.cx-access-row:first-child { border-top: 0; padding-top: 4px; }
+.cx-access-who { display: flex; align-items: center; gap: 12px; }
+.cx-access-note { margin: 0; padding-left: 46px; }
+.cx-access-toggles { display: flex; flex-wrap: wrap; gap: 8px; padding-left: 46px; }
+.cx-access-toggle { font: inherit; font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 99px; border: 1px solid var(--cx-line); background: var(--cx-raised); color: var(--cx-muted); cursor: pointer; transition: background .15s, border-color .15s, color .15s; }
+.cx-access-toggle:hover:not(:disabled) { border-color: var(--cx-purple); color: var(--cx-purple-text); }
+.cx-access-toggle.is-on { background: var(--cx-purple-soft); border-color: var(--cx-purple); color: var(--cx-purple-text); }
+.cx-access-toggle:disabled { opacity: .6; cursor: not-allowed; }
+.cx-access-dot { width: 10px; height: 10px; border-radius: 50%; border: 2px solid currentColor; }
+.cx-access-toggle.is-on .cx-access-dot { background: var(--cx-purple); border-color: var(--cx-purple); box-shadow: 0 0 0 3px color-mix(in srgb, var(--cx-purple) 20%, transparent); }
+.cx-access-actions { display: flex; align-items: center; gap: 10px; justify-content: flex-end; }
+.cx-access-actions > span { margin-right: auto; padding-left: 46px; }
+.cx-access-link { display: flex; align-items: center; gap: 10px; padding-left: 46px; }
+.cx-access-link .cx-input { max-width: 420px; }
+@media (max-width: 760px) { .cx-access-note, .cx-access-toggles, .cx-access-link, .cx-access-actions > span { padding-left: 0; } .cx-access-link { flex-direction: column; align-items: stretch; } }
+
+/* venue form: "Invitations only" switch beside an area name */
+.cx-check { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 13px; font-weight: 600; color: var(--cx-muted); cursor: pointer; }
+.cx-check input { width: 16px; height: 16px; accent-color: #4c7dff; }
+.cx-check:has(input:checked) { color: #2f5bd8; }

@@ -1,11 +1,13 @@
 import express, { Router } from 'express'
 import { rateLimit } from 'express-rate-limit'
 import { protect, restrictTo } from '../../middleware/auth.middleware'
+import { requireSection } from '../../utils/access'
 import { eventPoster } from './uploads.controller'
 import { EVENT_POSTER_MAX_BYTES, posterTypes } from './poster'
 
 const router = Router()
-router.use(protect, restrictTo('ADMIN'))
+// Posters and venue pictures
+router.use(protect, restrictTo('ADMIN'), requireSection('EVENTS', 'VENUES'))
 
 router.post('/event-poster',
   rateLimit({ windowMs: 60_000, limit: 12, keyGenerator: req => req.user!.id,

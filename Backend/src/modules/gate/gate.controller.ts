@@ -56,7 +56,7 @@ export const meHandler = async (req: Request, res: Response) => {
 // GET /api/gate/events  (needs protectGate): the events this staff member can scan
 export const eventsHandler = async (req: Request, res: Response) => {
   try {
-    const events = await getAssignedEvents(req.gate!.staffId, req.gate!.role)
+    const events = await getAssignedEvents(req.gate!.staffId, req.gate!)
     res.json({ events })
   } catch (error) {
     console.error(error)

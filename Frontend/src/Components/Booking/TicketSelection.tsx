@@ -19,6 +19,7 @@ import { useBookingStrings } from './liveStrings'
 import { BookingEmpty, BookingErrorMessage, BookingShell, OrderSummary, ReservationTimer, TicketDescription } from './BookingParts'
 import SeatMap from './SeatMap'
 import LiveBookingRestore from './LiveBookingRestore'
+import StandingFloorPlan from './StandingFloorPlan'
 
 // onSeatsTaken (real seated events): reloads which seats are free, after a seat was taken by someone else
 function SelectionContent({ event, onSeatsTaken }: { event: Event; onSeatsTaken?: () => Promise<void> }) {
@@ -99,12 +100,13 @@ function SelectionContent({ event, onSeatsTaken }: { event: Event; onSeatsTaken?
           </section>
           <div className="booking-category-key" aria-label={t.categories}>{catalogue.categories.map((category) => <div className={`tone-${category.color}`} key={category.id}><span className="booking-category-dot" aria-hidden="true" /><div><strong>{category.name[lang]}</strong><span>{bookingMoney(category.price, lang)} + {bookingNumber(category.feePercent, lang)}% {t.feeRate}</span></div></div>)}</div>
         </> : <>
-          <section className="booking-zone-map booking-panel" aria-labelledby="zone-map-title"><header className="booking-panel-heading"><p className="discovery-eyebrow">{t.standing}</p><h2 id="zone-map-title">{t.zoneMap}</h2><p>{t.zoneMapLead}</p></header>
+          {catalogue.plan ? <StandingFloorPlan event={event} plan={catalogue.plan} items={items} zone={zone} onZone={(id) => { setZone(id); document.getElementById(`zone-${id}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }) }} />
+          : <section className="booking-zone-map booking-panel" aria-labelledby="zone-map-title"><header className="booking-panel-heading"><p className="discovery-eyebrow">{t.standing}</p><h2 id="zone-map-title">{t.zoneMap}</h2><p>{t.zoneMapLead}</p></header>
             <div className="booking-zone-plan"><div className="booking-standing-stage"><span>{t.stage}</span><small>{t.standingStage}</small></div>{catalogue.categories.map((category, index) => {
               const remaining = categoryRemaining(state, event.id, category.id) - items.filter((item) => item.categoryId === category.id).length
               return <button type="button" className={`booking-map-zone tone-${category.color}${zone === category.id ? ' is-active' : ''}${remaining <= 0 ? ' is-full' : ''}`} key={category.id} onClick={() => { setZone(category.id); document.getElementById(`zone-${category.id}`)?.scrollIntoView({ block: 'nearest' }) }} aria-pressed={zone === category.id} aria-controls={`zone-${category.id}`}><span className="booking-zone-number" aria-hidden="true">0{index + 1}</span><strong>{category.name[lang]}</strong><span>{remaining > 0 ? `${bookingNumber(remaining, lang)} ${t.remaining}` : t.soldOut}</span></button>
             })}<span className="booking-zone-entry" aria-hidden="true">↓</span></div>
-          </section>
+          </section>}
           <section className="booking-zone-options" aria-labelledby="zone-options-title"><h2 id="zone-options-title">{t.zones}</h2>{catalogue.categories.map((category, index) => {
             const quantity = items.filter((item) => item.categoryId === category.id).length
             const available = categoryRemaining(state, event.id, category.id)

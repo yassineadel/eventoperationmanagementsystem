@@ -100,7 +100,8 @@ export const me = async (req: Request, res: Response) => {
   try {
     const user = await getCurrentUser(req.user!.id)
     // Accounts are only created after email verification (or via Google), so always true
-    res.status(200).json({ user: { ...user, emailVerified: true } })
+    // superAdmin and permissions tell the console which sections to show (the server checks them again)
+    res.status(200).json({ user: { ...user, emailVerified: true, superAdmin: req.user!.superAdmin ?? false, permissions: req.user!.permissions ?? [] } })
   } catch (error) {
     if (!(error instanceof AuthError)) throw error
     res.status(404).json({ message: error.message })

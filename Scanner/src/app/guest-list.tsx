@@ -131,6 +131,8 @@ export default function GuestListScreen() {
             </View>
             {item.status === 'USED' ? (
               <Text style={styles.done}>{item.usedAt ? `In · ${shortTime(item.usedAt)}` : 'Inside'}</Text>
+            ) : item.status === 'CANCELLED' ? (
+              <Text style={[styles.done, { opacity: 0.6 }]}>Cancelled</Text>
             ) : (
               <Pressable
                 style={[styles.admit, busyId !== null && { opacity: 0.6 }]}

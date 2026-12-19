@@ -14,6 +14,7 @@ import { api, NetworkError, ScanResponse, SignedOutError } from '@/api';
 import { SyncBar } from '@/components/SyncBar';
 import { checkInOffline, type OfflineDecision } from '@/lib/offlineCheck';
 import { markUsedByCode } from '@/lib/offlineStore';
+import { can } from '@/lib/access';
 import { useSession } from '@/lib/session';
 import { useSync } from '@/lib/sync';
 import { colors, offlineLabels, rejectLabels } from '@/lib/theme';
@@ -153,9 +154,11 @@ export default function ScanScreen() {
 
         <View style={styles.frame} pointerEvents="none" />
 
-        <Pressable style={styles.guestButton} onPress={() => router.push('/guest-list')}>
-          <Text style={styles.guestButtonText}>Guest list</Text>
-        </Pressable>
+        {can(staff, 'GUEST_LIST') && (
+          <Pressable style={styles.guestButton} onPress={() => router.push('/guest-list')}>
+            <Text style={styles.guestButtonText}>Guest list</Text>
+          </Pressable>
+        )}
       </SafeAreaView>
 
       {result && <ResultOverlay result={result} seated={!!event?.seated} onDismiss={dismiss} />}

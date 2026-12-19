@@ -17,6 +17,7 @@ const env = {
   JWT_SECRET: randomBytes(32).toString('hex'),
   CLOUDINARY_API_SECRET: randomBytes(32).toString('hex'),
   CLOUDINARY_API_KEY: 'example', CLOUDINARY_CLOUD_NAME: 'example',
+  SUPER_ADMIN_EMAILS: new Set(),
 }
 const db = { user: {}, order: {}, ticket: {} }
 const redis = { get: async () => null, set: async () => {} }
@@ -166,7 +167,11 @@ test('poster API verifies the actor and image before sending fresh WebP bytes to
   const png = await image().png().toBuffer()
   assert.equal((await send('image/png', png, false)).status, 401)
   assert.equal((await send('image/png', png)).status, 403)
+  // An admin needs the Events (or Venues) section to upload posters
   account.role = 'ADMIN'
+  account.adminPermissions = []
+  assert.equal((await send('image/png', png)).status, 403)
+  account.adminPermissions = ['EVENTS']
   assert.equal((await send('image/png', png, true, 'event-poster-signature')).status, 404)
   for (const [type, data, status] of [
     ['application/pdf', 'example', 415], ['image/png', 'not a photo', 415],
@@ -240,6 +245,7 @@ test('assembled Express app applies origin, body, account and upload policies in
   assert.equal((await send('inventory/holds', 'text/plain', 'hello')).status, 415)
   assert.equal((await send('uploads/event-poster', 'image/jpeg', 'example')).status, 403)
   actor.role = 'ADMIN'
+  actor.adminPermissions = ['VENUES']
   assert.equal((await send('uploads/event-poster', 'image/jpeg', 'example')).status, 415)
   assert.deepEqual(records.map(record => record.reason), ['origin', 'field_validation', 'content_type', undefined, 'invalid_image'])
   assert.ok(!JSON.stringify(records).includes(cookie))
