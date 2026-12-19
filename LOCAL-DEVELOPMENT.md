@@ -37,6 +37,13 @@ The backend reads two connection strings from `Backend/.env`. Both are required.
 
 **Plain or local database** (Docker, local PostgreSQL, or Neon's direct connection string): put the same URL in both.
 
+The migration `20261218130000_site_pages_access` expects two roles that Supabase creates for you. On any other database, run this once before `npx prisma migrate deploy`:
+
+```sql
+CREATE ROLE anon NOLOGIN;
+CREATE ROLE authenticated NOLOGIN;
+```
+
 ```env
 DATABASE_URL="postgresql://USER:PASSWORD@localhost:5432/DBNAME"
 DIRECT_URL="postgresql://USER:PASSWORD@localhost:5432/DBNAME"
