@@ -61,6 +61,7 @@ export type EventDetail = EventRow & {
   createdBy: { fullName: string }
   staffAssignments: { id: string; staff: { id: string; fullName: string; username: string } }[]
   stats: { revenue: number; orders: Partial<Record<OrderStatus, number>>; tickets: Partial<Record<TicketStatus, number>>; offlineScans: number }
+  invitationQuota: number; invitationsSent: number; invitationArea: { label: string; capacity: number } | null
   gateConflicts: GateConflict[]
   availableCategories: { key: string; label: string; color: string | null; capacity: number }[]
 }
@@ -68,6 +69,22 @@ export type EventDetail = EventRow & {
 export type GateConflict = {
   id: string; scannedAt: string; method: 'QR' | 'MANUAL'; rejectReason: string | null
   ticket: { id: string; attendeeName: string } | null; staff: { fullName: string }
+  invitation: { id: string; guestName: string; group: InvitationGroup } | null
+}
+// Guest invitations (GET /api/admin/events/:id/invitations)
+export type InvitationGroup = 'FAMILY' | 'FRIENDS'
+export type Invitation = {
+  id: string; guestName: string; guestEmail: string; group: InvitationGroup; status: 'VALID' | 'USED' | 'CANCELLED'
+  usedAt: string | null; cancelledAt: string | null; emailedAt: string | null; emailError: string | null; createdAt: string
+  sentBy: { fullName: string } | null; sentByStaff: { fullName: string } | null
+}
+export type InvitationList = {
+  event: { id: string; name: string; status: EventStatus; startAt: string }
+  quota: number; sent: number; remaining: number; checkedIn: number
+  byGroup: Partial<Record<InvitationGroup, number>>
+  invitations: Invitation[]
+  // the venue's area kept for invited guests; the limit can't go above its places
+  area: { label: string; capacity: number } | null
 }
 export type OrderRow = {
   id: string; reference: string; status: OrderStatus; total: string; createdAt: string; paidAt: string | null; tickets: number

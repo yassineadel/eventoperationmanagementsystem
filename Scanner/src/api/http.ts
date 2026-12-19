@@ -3,9 +3,11 @@ import { getDeviceId } from '@/lib/device';
 
 import type {
   GateEvent,
+  InvitationList,
   LoginResult,
   Manifest,
   ManualAdmitRequest,
+  NewGuest,
   OfflineScan,
   OfflineScanOutcome,
   ScanRequest,
@@ -152,4 +154,19 @@ export async function httpSyncScans(token: string, scans: OfflineScan[]): Promis
 async function post(body: unknown): Promise<RequestInit> {
   const deviceId = await getDeviceId();
   return { method: 'POST', headers: { ...json, 'X-Device-Id': deviceId }, body: JSON.stringify(body) };
+}
+
+// GET /api/gate/events/:eventId/invitations: the event's invitations and how much of its limit is used
+export async function httpGetInvitations(token: string, eventId: string): Promise<InvitationList> {
+  return authed<InvitationList>(token, `/api/gate/events/${encodeURIComponent(eventId)}/invitations`);
+}
+
+// POST /api/gate/events/:eventId/invitations: invite guests; each gets their QR code by email
+export async function httpSendInvitations(token: string, eventId: string, guests: NewGuest[]): Promise<InvitationList> {
+  return authed<InvitationList>(token, `/api/gate/events/${encodeURIComponent(eventId)}/invitations`, await post({ guests }), TIMEOUT_MS * 3);
+}
+
+// POST /api/gate/invitations/:id/resend: email the same QR code again
+export async function httpResendInvitation(token: string, invitationId: string): Promise<InvitationList> {
+  return authed<InvitationList>(token, `/api/gate/invitations/${encodeURIComponent(invitationId)}/resend`, await post({}), TIMEOUT_MS);
 }

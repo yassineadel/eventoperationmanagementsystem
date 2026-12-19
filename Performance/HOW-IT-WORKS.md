@@ -236,7 +236,7 @@ With *N* connections each busy for *t* seconds per query, at most **N ÷ t** que
 | Session · 5 (old setting) | 19.7 | 3.25 s | 8.90 s | 0% |
 | Session · 10 | 37.8 | 1.76 s | 5.00 s | 0% |
 | **Session · 15 (new setting)** | **58.5** | **1.12 s** | **2.93 s** | **0%** |
-| Session · 30 / 60 / 100 | 67–85 | (misleading) | — | 13–39% refused |
+| Session · 30 / 60 / 100 | 67–85 | (misleading) | - | 13–39% refused |
 | Transaction · 5 … 100 | 6–13 | 5–9 s | 11–14 s | 8–54% timeouts |
 
 What this shows:

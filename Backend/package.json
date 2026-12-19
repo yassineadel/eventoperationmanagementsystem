@@ -17,7 +17,9 @@
     "seed:staff": "ts-node src/scripts/seed-staff.ts",
     "seed:events": "ts-node src/scripts/seed-events.ts",
     "seed:demo": "ts-node src/scripts/seed-demo.ts",
-    "loadtest:holds": "ts-node src/scripts/load-test-holds.ts"
+    "loadtest:holds": "ts-node src/scripts/load-test-holds.ts",
+    "test:invitations": "node --test --require ts-node/register tests/invitations.test.cjs",
+    "test:access": "node --test --require ts-node/register tests/access.permissions.test.cjs"
   },
   "keywords": [],
   "author": "",

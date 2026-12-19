@@ -27,8 +27,8 @@ import { clearPublicCache } from './utils/publicCache'
 const app = express()
 app.set('json escape', true)
 
-// Behind a proxy (Railway, Render, nginx) so rate limiting sees the real client IP
-app.set('trust proxy', 1)
+// Behind a proxy (Render, and Vercel passing /api through) so rate limiting sees the real client IP
+app.set('trust proxy', env.TRUST_PROXY_HOPS)
 
 // Security headers
 app.use(helmet())

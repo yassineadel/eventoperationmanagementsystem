@@ -7,6 +7,7 @@ import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, View }
 import { api, GateEvent, NetworkError, SignedOutError } from '@/api';
 import { countQueued, getSavedEvents, saveEvents } from '@/lib/offlineStore';
 import { useSession } from '@/lib/session';
+import { abilitiesOf, can, canCheckIn, canInviteFor } from '@/lib/access';
 import { colors } from '@/lib/theme';
 
 export default function EventsScreen() {
@@ -53,10 +54,22 @@ export default function EventsScreen() {
     setAttempt((n) => n + 1);
   }
 
+  // Scanning opens the camera; an account with only the guest list goes straight to it
   function open(event: GateEvent) {
+    if (!canCheckIn(staff)) {
+      if (canInviteFor(staff, event)) openInvitations(event);
+      return;
+    }
     selectEvent(event);
-    router.push('/scan');
+    router.push(can(staff, 'SCAN') ? '/scan' : '/guest-list');
   }
+
+  // Invitations are online only and don't change the event being scanned, so the event goes as a parameter
+  function openInvitations(event: GateEvent) {
+    router.push({ pathname: '/invitations', params: { eventId: event.id, name: event.name } });
+  }
+
+  const nothingAllowed = abilitiesOf(staff).length === 0;
 
   // After sign-out the protected screens close and the login screen shows (see _layout.tsx)
   // Scans not uploaded yet would be lost, so say so first
@@ -78,7 +91,16 @@ export default function EventsScreen() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.hello}>Signed in as {staff?.fullName}</Text>
+      <Text style={styles.hello}>
+        Signed in as {staff?.fullName}
+        {staff?.superAdmin ? '  ·  Super admin' : ''}
+      </Text>
+      {nothingAllowed && (
+        <View style={styles.waiting}>
+          <Text style={styles.waitingTitle}>Waiting for access</Text>
+          <Text style={styles.waitingText}>Your account is ready, but nothing has been given to it yet. Ask a super admin to choose what you can do in the app.</Text>
+        </View>
+      )}
       {savedOnly && (
         <View style={styles.offline}>
           <Text style={styles.offlineText}>Offline · showing the events saved on this phone</Text>
@@ -97,17 +119,34 @@ export default function EventsScreen() {
           </Pressable>
         </View>
       )}
-      {events?.length === 0 && <Text style={styles.empty}>You are not assigned to any events.</Text>}
+      {events?.length === 0 && !nothingAllowed && <Text style={styles.empty}>You are not assigned to any events.</Text>}
 
       <FlatList
         data={events ?? []}
         keyExtractor={(e) => e.id}
         contentContainerStyle={{ gap: 12, paddingBottom: 24 }}
         renderItem={({ item }) => (
-          <Pressable style={styles.card} onPress={() => open(item)}>
+          <Pressable style={styles.card} onPress={() => open(item)} accessibilityRole="button">
             <Text style={styles.name}>{item.name}</Text>
             <Text style={styles.meta}>{item.venueName}</Text>
             <Text style={styles.meta}>{new Date(item.startAt).toLocaleString()}</Text>
+            {canInviteFor(staff, item) && (
+              <View style={styles.actions}>
+                {canCheckIn(staff) && (
+                  <View style={styles.actionGhost}>
+                    <Text style={styles.actionGhostText}>{can(staff, 'SCAN') ? 'Tap card to scan' : 'Tap card for guest list'}</Text>
+                  </View>
+                )}
+                <Pressable
+                  style={styles.action}
+                  onPress={() => openInvitations(item)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Invitations for ${item.name}`}
+                  hitSlop={6}>
+                  <Text style={styles.actionText}>✉  Invitations</Text>
+                </Pressable>
+              </View>
+            )}
           </Pressable>
         )}
       />
@@ -132,6 +171,14 @@ const styles = StyleSheet.create({
   card: { backgroundColor: colors.surface, borderColor: colors.border, borderWidth: 1, borderRadius: 14, padding: 18 },
   name: { color: colors.text, fontSize: 20, fontWeight: '700', marginBottom: 6 },
   meta: { color: colors.muted, fontSize: 15 },
+  waiting: { backgroundColor: colors.surface, borderColor: colors.primary, borderWidth: 1, borderRadius: 14, padding: 18, marginBottom: 14 },
+  waitingTitle: { color: colors.text, fontSize: 18, fontWeight: '700', marginBottom: 6 },
+  waitingText: { color: colors.muted, fontSize: 15, lineHeight: 21 },
+  actions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 14, gap: 10 },
+  actionGhost: { flex: 1 },
+  actionGhostText: { color: colors.muted, fontSize: 13 },
+  action: { backgroundColor: colors.primary, borderRadius: 10, paddingVertical: 10, paddingHorizontal: 14 },
+  actionText: { color: '#fff', fontSize: 15, fontWeight: '700' },
   logout: { padding: 16, alignItems: 'center' },
   logoutText: { color: colors.muted, fontSize: 16 },
 });

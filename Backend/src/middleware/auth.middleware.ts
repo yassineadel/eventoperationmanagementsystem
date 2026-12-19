@@ -9,6 +9,8 @@ import redis from '../config/redis'
 import { env } from '../config/env'
 import prisma from '../config/db'
 import { DELETED_EMAIL_DOMAIN } from '../modules/auth/account-deletion.worker'
+import { adminAccess } from '../utils/access'
+import type { AdminPermission } from '@prisma/client'
 
 const JWT_SECRET = env.JWT_SECRET
 
@@ -16,6 +18,9 @@ const JWT_SECRET = env.JWT_SECRET
 export interface AuthUser {
   id: string
   role: string
+  // console access for administrators (see utils/access.ts); empty for customers
+  superAdmin?: boolean
+  permissions?: AdminPermission[]
 }
 
 declare global {
@@ -23,6 +28,8 @@ declare global {
     interface User {
       id: string
       role: string
+      superAdmin?: boolean
+      permissions?: AdminPermission[]
     }
   }
 }
@@ -41,7 +48,7 @@ const authenticate = async (token: string): Promise<Authentication> => {
     const [isBlacklisted, account, signedOut] = await Promise.all([
       redis.get(`blacklist:${token}`),
       // The account may have been deleted (anonymised) after this token was made
-      prisma.user.findUnique({ where: { id }, select: { email: true, isSynthetic: true, passwordHash: true, role: true, isBlocked: true } }),
+      prisma.user.findUnique({ where: { id }, select: { email: true, isSynthetic: true, passwordHash: true, role: true, isBlocked: true, adminPermissions: true } }),
       revoked('web', id, claims.iat!),
     ])
     if (isBlacklisted || signedOut) return { status: 401, message: 'Token is no longer valid. Please login again.' }
@@ -52,7 +59,8 @@ const authenticate = async (token: string): Promise<Authentication> => {
       return { status: 401, message: 'Sign in again after changing credentials.' }
     }
     // The role is read from the database so an admin promotion or demotion applies at once
-    return { user: { id, role: account.role } }
+    // Console access too, so a super admin's change to someone's sections applies at once
+    return { user: { id, role: account.role, ...adminAccess(account) } }
   } catch {
     return { status: 401, message: 'Invalid or expired token.' }
   }

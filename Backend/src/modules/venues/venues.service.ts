@@ -101,8 +101,18 @@ export const getVenueCategories = async (slug: string) => {
     .sort((a, b) => rank(a.key) - rank(b.key) || a.key.localeCompare(b.key))
     .map((c) => {
       const meta = layout?.categories.find((m) => m.key === c.key)
-      return { key: c.key, label: meta?.label ?? c.key, color: meta?.color ?? null, capacity: c.capacity }
+      return { key: c.key, label: meta?.label ?? c.key, color: meta?.color ?? null, capacity: c.capacity, invitationOnly: meta?.invitationOnly === true }
     })
+}
+
+/**
+ * The venue's area kept for invited guests (e.g. Family & Friends), or null. Its places cap how many
+ * invitations an event at the venue can have; with several such areas their places add up.
+ */
+export const invitationAreaOf = (categories: { label: string; capacity: number; invitationOnly: boolean }[]) => {
+  const areas = categories.filter((c) => c.invitationOnly)
+  if (!areas.length) return null
+  return { label: areas.map((a) => a.label).join(' & '), capacity: areas.reduce((n, a) => n + a.capacity, 0) }
 }
 
 /**
@@ -121,9 +131,12 @@ export const getVenueLayout = async (slug: string) => {
       select: { id: true, key: true, label: true, categoryKey: true, capacity: true, x: true, y: true, width: true, height: true },
       orderBy: { key: 'asc' },
     })
-    const order = layout?.type === 'STANDING' ? layout.zones.map((z) => z.key) : []
+    const drawn = layout?.type === 'STANDING' ? layout.zones : []
+    const order = drawn.map((z) => z.key)
     zones.sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key))
-    return { venue, stage, categories, zones }
+    // outlines for zones that aren't rectangles live only in the layout (the table keeps the bounding box)
+    const withOutline = zones.map((z) => ({ ...z, points: drawn.find((d) => d.key === z.key)?.points ?? null }))
+    return { venue, stage, aspect: layout?.aspect ?? null, categories, zones: withOutline }
   }
 
   const seats = await prisma.seat.findMany({

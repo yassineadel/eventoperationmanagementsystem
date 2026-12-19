@@ -46,8 +46,8 @@ function Scorecard({ run, suites }: { run: Run; suites: SuiteId[] }) {
                   <td className="num strong">{ms(r.totals.p95)}</td>
                   <td className="num">{ms(r.totals.p99)}</td>
                   <td className={`num tone-${apdexTone(r.totals.apdex)}`}>{apdexText(r.totals.apdex)}</td>
-                  <td className="num">{r.totals.count ? `${(100 - errorPct(r.totals)).toFixed(2)}%` : '—'}</td>
-                  <td className="num">{r.totals.visitors != null ? num(r.totals.visitors) : '—'}</td>
+                  <td className="num">{r.totals.count ? `${(100 - errorPct(r.totals)).toFixed(2)}%` : '-'}</td>
+                  <td className="num">{r.totals.visitors != null ? num(r.totals.visitors) : '-'}</td>
                   <td><span className={`grade-chip ${g.id}`} title={g.why}>{g.text}</span></td>
                   <td><span className={`target-badge ${ok ? 'pass' : 'miss'}`} title={TARGET[r.level].text}>{ok ? '✓ Pass' : '✕ Miss'}</span> <span className="muted small">{TARGET[r.level].text}</span></td>
                 </tr>

@@ -25,6 +25,7 @@ export const rejectLabels: Record<RejectReason, string> = {
   TRANSFERRED_AWAY: 'Ticket was transferred to someone else',
   WRONG_EVENT: 'Ticket is for a different event',
   EVENT_CANCELLED: 'Ticket cancelled (event cancelled or ticket voided)',
+  INVITATION_CANCELLED: 'Invitation was cancelled by the organiser',
 };
 
 // Offline-only messages: the phone decided from its saved guest list

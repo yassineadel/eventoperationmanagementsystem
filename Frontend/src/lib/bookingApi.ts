@@ -125,6 +125,47 @@ export function parseSeatedLayout(value: unknown): SeatedLayout {
   }
 }
 
+// A standing venue's floor plan: the stage (and runway) and each zone where it is, in a 0-100 plan
+// space. Only venues whose layout places the stage have one; the others keep the zone list.
+type Box = { x: number; y: number; width: number; height: number }
+export type StandingPlanZone = Box & { key: string; label: string; categoryKey: string; capacity: number; points: [number, number][] | null }
+export type StandingPlan = {
+  aspect: number
+  stage: { area: Box; runway?: Box }
+  zones: StandingPlanZone[]
+  invitationOnly: string[] // category keys kept for invited guests
+  categoryLabels: Record<string, string>
+}
+
+/** Checks a standing layout from the server; null when it has no floor plan or anything looks wrong. */
+export function parseStandingPlan(value: unknown): StandingPlan | null {
+  const n = (v: unknown, max = 100): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= max
+  const box = (v: unknown): Box | null => {
+    const b = v as Partial<Box> | null
+    return b && n(b.x) && n(b.y) && n(b.width) && n(b.height) ? { x: b.x, y: b.y, width: b.width, height: b.height } : null
+  }
+  const layout = value as { stage?: { area?: unknown; runway?: unknown }; aspect?: unknown; zones?: unknown; categories?: unknown } | null
+  const area = box(layout?.stage?.area)
+  if (!area || !Array.isArray(layout?.zones) || !layout.zones.length) return null
+  const zones: StandingPlanZone[] = []
+  for (const raw of layout.zones as unknown[]) {
+    const z = raw as { key?: unknown; label?: unknown; categoryKey?: unknown; capacity?: unknown; points?: unknown }
+    const b = box(z)
+    if (!b || typeof z.key !== 'string' || typeof z.categoryKey !== 'string' || !n(z.capacity, 1e6)) return null
+    const points = Array.isArray(z.points) && z.points.length >= 3 && z.points.every((p) => Array.isArray(p) && p.length === 2 && n(p[0]) && n(p[1]))
+      ? (z.points as [number, number][]) : null
+    zones.push({ ...b, key: z.key, label: typeof z.label === 'string' && z.label ? z.label : z.key, categoryKey: z.categoryKey, capacity: z.capacity, points })
+  }
+  const categories = Array.isArray(layout.categories) ? (layout.categories as { key?: unknown; label?: unknown; invitationOnly?: unknown }[]) : []
+  return {
+    aspect: n(layout.aspect, 3) && layout.aspect >= 0.5 ? layout.aspect : 1.2,
+    stage: { area, ...(box(layout.stage?.runway) && { runway: box(layout.stage?.runway)! }) },
+    zones,
+    invitationOnly: categories.filter((c) => c.invitationOnly === true && typeof c.key === 'string').map((c) => c.key as string),
+    categoryLabels: Object.fromEntries(categories.filter((c) => typeof c.key === 'string' && typeof c.label === 'string').map((c) => [c.key, c.label])),
+  }
+}
+
 // Reserve places for 10 minutes. Standing venues: a quantity in one category.
 export const holdStanding = (eventId: string, ticketCategoryId: string, quantity: number) =>
   postJson<{ message: string; holds: Hold[] }>('/api/inventory/holds', { eventId, ticketCategoryId, quantity })

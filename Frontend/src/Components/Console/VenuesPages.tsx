@@ -4,6 +4,7 @@ import { api, type VenueRow } from './api'
 import { Badge, Card, Confirm, Empty, ErrorBox, Field, KeyValue, Loading, PageHeader, Progress } from './ui'
 import { date, num, title, mapEmbed } from './format'
 import { useAction, useLoad, useToast } from './hooks'
+import VenuePlan, { type PlanBox } from '../VenuePlan/VenuePlan'
 
 
 export function VenuesPage() {
@@ -29,23 +30,34 @@ export function VenuesPage() {
 
 type Layout = {
   venue: VenueRow & { country: string }
-  stage: { position: string }
-  categories: { key: string; label: string; color: string | null; capacity: number }[]
+  stage: { position: string; area?: PlanBox; runway?: PlanBox }
+  aspect?: number | null
+  categories: { key: string; label: string; color: string | null; capacity: number; invitationOnly?: boolean }[]
   sections?: { key: string; label: string; rows: { label: string; seats: { id: string; number: number; categoryKey: string }[] }[] }[]
-  zones?: { id: string; key: string; label: string; categoryKey: string; capacity: number; x: number; y: number; width: number; height: number }[]
+  zones?: { id: string; key: string; label: string; categoryKey: string; capacity: number; x: number; y: number; width: number; height: number; points?: [number, number][] | null }[]
   definition: Definition | null
   hasSales: boolean
   events: { id: string; name: string; status: string; startAt: string; sold: number; capacity: number }[]
 }
 type Definition = {
   name: string; address: string; city: string; type: 'SEATED' | 'STANDING'; image?: string; mapUrl?: string; stage: { position: string }
-  categories: { key: string; label: string; color: string }[]
+  categories: { key: string; label: string; color: string; invitationOnly?: boolean }[]
   sections?: { key: string; label: string; rows: { label: string; seats: number; category: string }[] }[]
   zones?: { key: string; label: string; category: string; capacity: number; x: number; y: number; width: number; height: number }[]
 }
 
-export function LayoutPreview({ layout }: { layout: Pick<Layout, 'categories' | 'sections' | 'zones'> }) {
+export function LayoutPreview({ layout }: { layout: Pick<Layout, 'categories' | 'sections' | 'zones'> & Partial<Pick<Layout, 'stage' | 'aspect'>> }) {
   const color = (key: string) => layout.categories.find((c) => c.key === key)?.color ?? '#4c7dff'
+  const invite = (key: string) => !!layout.categories.find((c) => c.key === key)?.invitationOnly
+  // a venue whose layout places the stage is drawn as its floor plan, as customers see it
+  if (layout.zones && layout.stage?.area) return <>
+    <VenuePlan title="Venue floor plan" stageLabel="STAGE"
+      plan={{ aspect: layout.aspect ?? 1.2, stage: layout.stage, zones: layout.zones.map((z) => ({
+        key: z.key, label: z.label, x: z.x, y: z.y, width: z.width, height: z.height, points: z.points, color: color(z.categoryKey),
+        state: invite(z.categoryKey) ? 'invitation' : 'available', detail: invite(z.categoryKey) ? `Invitations · ${num(z.capacity)}` : num(z.capacity),
+      })) }} />
+    <div className="cx-legend" style={{ marginTop: 12 }}>{layout.categories.map((c) => <span key={c.key}><i style={{ background: c.color ?? '#4c7dff' }} />{c.label} · {num(c.capacity)}{c.invitationOnly ? ' · invitations only' : ''}</span>)}</div>
+  </>
   return <>
     {layout.sections && <div className="cx-seatmap"><div className="cx-stage">STAGE</div>
       {layout.sections.map((s) => <div key={s.key} className="cx-seat-section"><b>{s.label}</b>
@@ -98,7 +110,7 @@ export function VenuePage() {
 // ── form ──
 // `key` (and a zone's position) is kept for things that already exist, so seats, zones and events'
 // ticket types stay linked to them when the venue is edited; new ones get no key and the server makes one
-type Cat = { key?: string; label: string; color: string }
+type Cat = { key?: string; label: string; color: string; invitationOnly?: boolean }
 type RowGroup = { rows: number; seats: number; category: string }
 type Section = { key?: string; label: string; groups: RowGroup[] }
 type Zone = { key?: string; label: string; capacity: number; category: string; x?: number; y?: number; width?: number; height?: number }
@@ -118,7 +130,7 @@ const toForm = (d: Definition): VenueForm => {
   const label = (key: string) => d.categories.find((c) => c.key === key)?.label ?? key
   return {
     name: d.name, address: d.address, city: d.city, type: d.type, image: d.image ?? '', mapUrl: d.mapUrl ?? '', stage: d.stage.position,
-    categories: d.categories.map((c) => ({ key: c.key, label: c.label, color: c.color })),
+    categories: d.categories.map((c) => ({ key: c.key, label: c.label, color: c.color, invitationOnly: c.invitationOnly === true })),
     sections: (d.sections ?? []).map((s) => ({
       key: s.key,
       label: s.label,
@@ -229,10 +241,12 @@ export function VenueFormPage() {
       </div>
 
       <Card title="Ticket areas" actions={!locked && <button type="button" className="cx-btn is-small" onClick={() => set('categories', [...f.categories, { label: '', color: COLORS[f.categories.length % COLORS.length] }])}>+ Area</button>}>
-        <p className="cx-muted" style={{ marginTop: 0 }}>The kinds of places this venue sells, e.g. VIP and Standard. Each event sets its own price per area.</p>
+        <p className="cx-muted" style={{ marginTop: 0 }}>The kinds of places this venue sells, e.g. VIP and Standard. Each event sets its own price per area. Mark an area <b>Invitations only</b> to keep it for invited family and friends: it is never sold, and it caps each event's invitation limit.</p>
         <div className="cx-stack" style={{ gap: 8 }}>{f.categories.map((c, i) => <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
           <input type="color" value={c.color} disabled={!!locked} onChange={(e) => set('categories', f.categories.map((x, j) => (j === i ? { ...x, color: e.target.value } : x)))} style={{ width: 42, height: 38, border: 0, background: 'none' }} />
           <input className="cx-input" value={c.label} disabled={!!locked} placeholder="Area name" onChange={(e) => set('categories', f.categories.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)))} />
+          <label className="cx-check" title="Kept for invited guests: never sold as tickets"><input type="checkbox" checked={!!c.invitationOnly} disabled={!!locked}
+            onChange={(e) => set('categories', f.categories.map((x, j) => (j === i ? { ...x, invitationOnly: e.target.checked } : x)))} /> Invitations only</label>
           {!locked && f.categories.length > 1 && <button type="button" className="cx-btn is-small is-ghost" onClick={() => set('categories', f.categories.filter((_, j) => j !== i))}>Remove</button>}
         </div>)}</div>
       </Card>

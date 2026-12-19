@@ -39,7 +39,7 @@ export const Stat = ({ label, value, hint, tone }: { label: string; value: React
 const TONES: Record<string, string> = {
   PUBLISHED: 'green', PAID: 'green', VALID: 'green', SETTLED: 'green', APPROVED: 'blue', ACTIVE: 'green', ADMIN: 'purple',
   DRAFT: 'amber', PENDING: 'amber', SUBMITTED: 'amber', USED: 'blue', SUCCEEDED: 'green',
-  CANCELLED: 'red', FAILED: 'red', REJECTED: 'red', REFUNDED: 'grey', VOID: 'grey', BLOCKED: 'red', USER: 'grey', SCANNER: 'grey', APP_ADMIN: 'purple', OFFLINE: 'amber', CONFLICT: 'red',
+  CANCELLED: 'red', FAILED: 'red', REJECTED: 'red', REFUNDED: 'grey', VOID: 'grey', BLOCKED: 'red', USER: 'grey', SCANNER: 'grey', APP_ADMIN: 'purple', OFFLINE: 'amber', CONFLICT: 'red', FAMILY: 'purple', FRIENDS: 'blue',
 }
 export const Badge = ({ value, label }: { value: string; label?: string }) => <span className={`cx-badge is-${TONES[value] ?? 'grey'}`}>{label ?? title(value)}</span>
 

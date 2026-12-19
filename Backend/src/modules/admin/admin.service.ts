@@ -9,10 +9,11 @@ import { failOrder, providerFor } from '../payments/payments.service'
 import { approveRefund, listRefunds, rejectRefund, settleRefund } from '../tickets/refunds.service'
 import { getTransferChain } from '../tickets/tickets.service'
 import { sendTicketEmail } from '../tickets/ticket-mail'
-import { getAllVenues, getVenueCategories, getVenueLayout, saveVenue } from '../venues/venues.service'
+import { getAllVenues, getVenueCategories, getVenueLayout, invitationAreaOf, saveVenue } from '../venues/venues.service'
 import { parseLayout, type VenueLayout } from '../venues/venues.layout'
 import { resolveMapLink } from './maps'
 import { refreshEventKnowledge } from '../intelligence/knowledge/indexer'
+import { isSuperAdminEmail } from '../../utils/access'
 
 export class AdminError extends Error {
   constructor(message: string, public status = 400) { super(message) }
@@ -136,7 +137,7 @@ export const getEvent = async (id: string) => {
     },
   })
   if (!event) throw new AdminError('Event not found', 404)
-  const [revenue, orders, tickets, venueCategories, offlineScans, gateConflicts] = await Promise.all([
+  const [revenue, orders, tickets, venueCategories, offlineScans, gateConflicts, invitationsSent] = await Promise.all([
     prisma.order.aggregate({ where: { eventId: id, status: 'PAID' }, _sum: { total: true } }),
     prisma.order.groupBy({ by: ['status'], where: { eventId: id }, _count: true }),
     prisma.ticket.groupBy({ by: ['status'], where: { eventId: id }, _count: true }),
@@ -148,11 +149,14 @@ export const getEvent = async (id: string) => {
       select: {
         id: true, scannedAt: true, method: true, rejectReason: true,
         ticket: { select: { id: true, attendeeName: true } },
+        invitation: { select: { id: true, guestName: true, group: true } },
         staff: { select: { fullName: true } },
       },
       orderBy: { scannedAt: 'desc' },
       take: 50,
     }),
+    // Guest invitations that count against the event's limit
+    prisma.invitation.count({ where: { eventId: id, status: { not: 'CANCELLED' } } }),
   ])
   return {
     ...event,
@@ -163,8 +167,11 @@ export const getEvent = async (id: string) => {
       offlineScans,
     },
     gateConflicts,
-    // venue areas not priced yet, so the admin can add them
-    availableCategories: venueCategories.filter((c) => !event.ticketCategories.some((t) => t.categoryKey === c.key)),
+    invitationsSent,
+    // venue areas not priced yet, so the admin can add them (areas kept for invited guests are never sold)
+    availableCategories: venueCategories.filter((c) => !c.invitationOnly && !event.ticketCategories.some((t) => t.categoryKey === c.key)),
+    // the venue's invitations area, if it has one: invited guests stand there, and it caps the invitation limit
+    invitationArea: invitationAreaOf(venueCategories),
   }
 }
 
@@ -337,6 +344,7 @@ export const addCategory = async (adminId: string, eventId: string, body: Record
   if (event.status === 'CANCELLED') throw new AdminError('This event is cancelled')
   const area = (await getVenueCategories(event.venue.slug)).find((c) => c.key === body.categoryKey)
   if (!area) throw new AdminError('Choose one of the venue areas')
+  if (area.invitationOnly) throw new AdminError(`${area.label} is kept for invited guests, so it can't be sold as tickets. Send invitations instead.`)
   const exists = await prisma.ticketCategory.findUnique({ where: { eventId_categoryKey: { eventId, categoryKey: area.key } } })
   if (exists) throw new AdminError(`${area.label} already has a ticket type`)
   const created = await prisma.ticketCategory.create({
@@ -588,8 +596,10 @@ export async function revokeUserSessions(adminId: string, id: string) {
 export const blockUser = async (adminId: string, id: string, reason: string) => {
   if (id === adminId) throw new AdminError('You cannot block your own account')
   if (!text(reason)) throw new AdminError('Please give a reason')
-  const user = await prisma.user.findUnique({ where: { id }, select: { isBlocked: true } })
+  const user = await prisma.user.findUnique({ where: { id }, select: { isBlocked: true, email: true, role: true } })
   if (!user) throw new AdminError('User not found', 404)
+  // Super admins are set in the server settings and can't be locked out from the console
+  if (user.role === 'ADMIN' && isSuperAdminEmail(user.email)) throw new AdminError('A super admin cannot be blocked', 403)
   await prisma.user.update({ where: { id }, data: { isBlocked: true, blockedReason: text(reason).slice(0, 500), blockedAt: new Date(), blockedById: adminId } })
   await revokeAccount('web', id)
   await audit(adminId, 'USER_BLOCKED', 'User', id, { reason })
@@ -606,7 +616,11 @@ export const setUserRole = async (adminId: string, id: string, role: unknown) =>
   if (role !== 'ADMIN' && role !== 'USER') throw new AdminError('Role must be ADMIN or USER')
   if (env.NODE_ENV === 'production' && role === 'ADMIN' && !env.MFA_SECRETS[id]) throw new AdminError('Provision an authenticator before promoting this account')
   if (id === adminId && role !== 'ADMIN') throw new AdminError('You cannot remove your own admin access')
-  await prisma.user.update({ where: { id }, data: { role } }).catch(() => { throw new AdminError('User not found', 404) })
+  const target = await prisma.user.findUnique({ where: { id }, select: { email: true } })
+  if (!target) throw new AdminError('User not found', 404)
+  if (role !== 'ADMIN' && isSuperAdminEmail(target.email)) throw new AdminError('A super admin keeps admin access. Remove them from SUPER_ADMIN_EMAILS first.', 403)
+  // A new admin starts with no console sections until a super admin grants them; a removed admin loses them
+  await prisma.user.update({ where: { id }, data: { role, adminPermissions: [] } })
   await revokeAccount('web', id)
   await audit(adminId, role === 'ADMIN' ? 'USER_MADE_ADMIN' : 'USER_ADMIN_REMOVED', 'User', id)
   return getUser(id)
@@ -652,13 +666,15 @@ const PALETTE = ['#C9A227', '#2E86AB', '#6C757D', '#8E44AD', '#16A085', '#D35400
  * GENERAL_ADMISSION). When editing, the form sends the existing keys (and zone positions) back and they
  * are kept: events' ticket types, seats and zones are linked by those keys, so they must not change.
  */
-const layoutFromForm = (body: Record<string, unknown>, slug: string, coords: { latitude: number; longitude: number }, mapUrl?: string) => {
+const layoutFromForm = (body: Record<string, unknown>, slug: string, coords: { latitude: number; longitude: number }, mapUrl?: string, previous?: VenueLayout | null) => {
   const keyOf = (s: string) => s.toUpperCase().normalize('NFKD').replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '').replace(/^(\d)/, 'C_$1').slice(0, 40) || 'GENERAL'
   const validKey = (k: unknown) => (typeof k === 'string' && /^[A-Z][A-Z0-9_]{0,49}$/.test(k) ? k : null)
   const num = (v: unknown, fallback: number) => (typeof v === 'number' && Number.isFinite(v) ? v : fallback)
-  const cats = (Array.isArray(body.categories) ? body.categories : []) as { key?: string; label?: string; color?: string }[]
+  const cats = (Array.isArray(body.categories) ? body.categories : []) as { key?: string; label?: string; color?: string; invitationOnly?: unknown }[]
   const categories = cats.filter((c) => text(c.label)).map((c, i) => ({
     key: validKey(c.key) ?? keyOf(text(c.label)), label: text(c.label), color: /^#[0-9a-f]{6}$/i.test(String(c.color)) ? String(c.color) : PALETTE[i % PALETTE.length],
+    // kept for invited guests: never sold, and it caps the events' invitation limits
+    ...(c.invitationOnly === true && { invitationOnly: true }),
   }))
   const catKey = (label: unknown) => categories.find((c) => c.label === text(label) || c.key === text(label))?.key ?? keyOf(text(label))
   const type = body.type === 'STANDING' ? 'STANDING' : 'SEATED'
@@ -667,8 +683,10 @@ const layoutFromForm = (body: Record<string, unknown>, slug: string, coords: { l
     latitude: coords.latitude, longitude: coords.longitude,
     ...(text(body.image) && { image: text(body.image) }),
     ...(mapUrl && { mapUrl }),
-    stage: { position: (['top', 'bottom', 'left', 'right'].includes(String(body.stage)) ? body.stage : 'top') as 'top' },
+    stage: stageFrom(body.stage, previous),
     categories,
+    // the drawn plan's proportions come from the layout file; the form has no field for them
+    ...(previous?.aspect && { aspect: previous.aspect }),
   }
   if (type === 'SEATED') {
     const sections = ((body.sections ?? []) as { key?: string; label?: string; rows?: { label?: string; seats?: unknown; category?: string }[] }[]).map((s, i) => ({
@@ -680,12 +698,27 @@ const layoutFromForm = (body: Record<string, unknown>, slug: string, coords: { l
   }
   const raw = (body.zones ?? []) as { key?: string; label?: string; capacity?: unknown; category?: string; x?: unknown; y?: unknown; width?: unknown; height?: unknown }[]
   const h = raw.length ? Math.floor(80 / raw.length) : 80
-  const zones = raw.map((z, i) => ({
-    key: validKey(z.key) ?? keyOf(text(z.label) || `Z${i + 1}`), label: text(z.label) || `Zone ${i + 1}`, category: catKey(z.category), capacity: Number(z.capacity),
-    // an existing zone keeps where it is drawn; a new one is stacked below the stage
-    x: num(z.x, 5), y: num(z.y, 15 + i * h), width: num(z.width, 90), height: num(z.height, Math.max(5, h - 3)),
-  }))
+  const before = previous?.type === 'STANDING' ? previous.zones : []
+  const zones = raw.map((z, i) => {
+    const zone = {
+      key: validKey(z.key) ?? keyOf(text(z.label) || `Z${i + 1}`), label: text(z.label) || `Zone ${i + 1}`, category: catKey(z.category), capacity: Number(z.capacity),
+      // an existing zone keeps where it is drawn; a new one is stacked below the stage
+      x: num(z.x, 5), y: num(z.y, 15 + i * h), width: num(z.width, 90), height: num(z.height, Math.max(5, h - 3)),
+    }
+    // an outline (e.g. a trapezoid) is kept while the zone stays in the same place
+    const old = before.find((b) => b.key === zone.key)
+    const same = old && old.x === zone.x && old.y === zone.y && old.width === zone.width && old.height === zone.height
+    return same && old.points ? { ...zone, points: old.points } : zone
+  })
   return { ...base, type, capacity: zones.reduce((n, z) => n + (Number.isFinite(z.capacity) ? z.capacity : 0), 0), zones }
+}
+
+// The stage's side comes from the form; where it is drawn (and its runway) stays from the layout file
+// while the side is unchanged
+const stageFrom = (side: unknown, previous?: VenueLayout | null) => {
+  const position = (['top', 'bottom', 'left', 'right'].includes(String(side)) ? side : 'top') as 'top' | 'bottom' | 'left' | 'right'
+  const old = previous?.stage
+  return old && old.position === position ? { ...old, position } : { position }
 }
 
 const placeOf = async (body: Record<string, unknown>, fallback?: { latitude: number; longitude: number; mapUrl?: string | null }) => {
@@ -730,7 +763,7 @@ export const updateVenue = async (adminId: string, slug: string, body: Record<st
       ...(text(body.image) && { image: text(body.image) }), ...(place.mapUrl && { mapUrl: place.mapUrl }),
     }
   } else {
-    const built = parseLayout(layoutFromForm(body, slug, place, place.mapUrl))
+    const built = parseLayout(layoutFromForm(body, slug, place, place.mapUrl, stored.layout))
     if (!built.layout) throw new AdminError(`The layout is not complete: ${built.problems[0]}`)
     layout = built.layout
     // events sell tickets per area: an area some event already prices cannot disappear
@@ -767,6 +800,7 @@ export const previewMapLink = async (url: unknown) => resolveMapLink(text(url)).
 
 const staffSelect = {
   id: true, fullName: true, username: true, role: true, isBlocked: true, lastLoginAt: true, createdAt: true,
+  appPermissions: true, linkedUser: { select: { id: true, fullName: true, email: true } },
   assignments: { where: { revokedAt: null }, select: { id: true, event: { select: { id: true, name: true, startAt: true } } } },
   _count: { select: { scanRecords: true } },
 } satisfies Prisma.StaffAccountSelect
@@ -788,6 +822,9 @@ export const createStaff = async (adminId: string, body: Record<string, unknown>
 }
 
 export const setStaffBlocked = async (adminId: string, id: string, blocked: boolean) => {
+  const target = await prisma.staffAccount.findUnique({ where: { id }, select: { linkedUser: { select: { email: true } } } })
+  if (!target) throw new AdminError('Staff account not found', 404)
+  if (blocked && isSuperAdminEmail(target.linkedUser?.email)) throw new AdminError("A super admin's app account cannot be blocked", 403)
   const staff = await prisma.staffAccount.update({ where: { id }, data: { isBlocked: blocked, blockedAt: blocked ? new Date() : null }, select: staffSelect })
     .catch(() => { throw new AdminError('Staff account not found', 404) })
   if (blocked) await revokeAccount('gate', id)

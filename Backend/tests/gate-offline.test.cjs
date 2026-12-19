@@ -51,12 +51,29 @@ const db = {
       return { count: 1 }
     },
   },
+  invitation: {
+    findMany: async ({ where }) =>
+      store.invitations
+        .filter((i) => i.eventId === where.eventId && (!where.updatedAt || i.updatedAt > where.updatedAt.gt))
+        .map(invView),
+    findUnique: async ({ where }) => {
+      const i = store.invitations.find((x) => (where.id ? x.id === where.id : x.qrToken === where.qrToken))
+      return i ? invView(i) : null
+    },
+    updateMany: async ({ where, data }) => {
+      const i = store.invitations.find((x) => x.id === where.id && x.status === where.status)
+      if (!i) return { count: 0 }
+      Object.assign(i, data, { updatedAt: new Date() })
+      return { count: 1 }
+    },
+  },
   scanRecord: {
     findUnique: async ({ where }) => store.scans.find((s) => s.clientScanId === where.clientScanId) ?? null,
     findUniqueOrThrow: async ({ where }) => {
       const s = store.scans.find((x) => x.clientScanId === where.clientScanId)
       const t = store.tickets.find((x) => x.id === s.ticketId)
-      return { ...s, ticket: t ? view(t) : null }
+      const i = store.invitations.find((x) => x.id === s.invitationId)
+      return { ...s, ticket: t ? view(t) : null, invitation: i ? invView(i) : null }
     },
     findMany: async ({ where }) => store.scans.filter((s) => where.clientScanId.in.includes(s.clientScanId)),
     create: async ({ data }) => {
@@ -78,6 +95,11 @@ function view(t) {
     ticketCategory: { name: t.category },
     seat: t.seat ?? null,
   }
+}
+
+function invView(i) {
+  const event = store.events.find((e) => e.id === i.eventId)
+  return { ...i, event: { status: event.status } }
 }
 
 stub('config/env', { env })
@@ -117,9 +139,26 @@ beforeEach(() => {
       { eventId: oldEvent.id, staffId: scanner, revokedAt: null },
     ],
     tickets: [],
+    invitations: [],
     scans: [],
   }
 })
+
+function invitation(eventId, extra = {}) {
+  const i = {
+    id: randomUUID(),
+    eventId,
+    qrToken: randomBytes(32).toString('base64url'),
+    status: 'VALID',
+    usedAt: null,
+    guestName: 'Invited ' + store.invitations.length,
+    group: 'FAMILY',
+    updatedAt: new Date(Date.now() - 60_000),
+    ...extra,
+  }
+  store.invitations.push(i)
+  return i
+}
 
 const base = { staffId: scanner, role: 'SCANNER', deviceIdentifier: 'phone-a' }
 const offlineQr = (t, minutesAgo, localResult = 'ACCEPTED', extra = {}) => ({
@@ -134,7 +173,7 @@ const offlineQr = (t, minutesAgo, localResult = 'ACCEPTED', extra = {}) => ({
 
 // ─── New-events cutoff ─────────────────────────────────────────────────────
 test('gate: only events created after the cutoff reach the app', async () => {
-  await gate.getAssignedEvents(scanner, 'SCANNER')
+  await gate.getAssignedEvents(scanner, { role: 'SCANNER', superAdmin: false, permissions: ['SCAN', 'GUEST_LIST'] })
   assert.deepEqual(store.lastEventQuery.createdAt, { gte: CUTOFF })
 
   const old = ticket(oldEvent.id)
@@ -341,4 +380,94 @@ test('gate sessions require the approved phone, current activation and unblocked
   device.isActive = true
   device.activatedAt = new Date(2000)
   assert.equal(await status('phone'), 403)
+})
+
+// ─── Guest invitations ─────────────────────────────────────────────────────
+test('gate: invitations are on the guest list as hashes, labelled Family or Friends', async () => {
+  ticket(newEvent.id)
+  const fam = invitation(newEvent.id)
+  const fri = invitation(newEvent.id, { group: 'FRIENDS', status: 'CANCELLED' })
+  invitation(oldEvent.id)
+
+  const manifest = await gate.getEventManifest(scanner, 'SCANNER', newEvent.id)
+  assert.equal(manifest.tickets.length, 3)
+  const row = manifest.tickets.find((t) => t.id === fam.id)
+  assert.equal(row.qrHash, createHash('sha256').update(fam.qrToken).digest('hex'))
+  assert.equal(row.attendeeName, fam.guestName)
+  assert.equal(row.category, 'Family invitation')
+  assert.equal(manifest.tickets.find((t) => t.id === fri.id).status, 'CANCELLED')
+  assert.ok(!JSON.stringify(manifest).includes(fam.qrToken), 'a raw invitation code was sent to the phone')
+})
+
+test('gate: an invitation admits its guest once, online', async () => {
+  const inv = invitation(newEvent.id, { group: 'FRIENDS' })
+  const first = await gate.scanTicket({ ...base, clientScanId: randomUUID(), eventId: newEvent.id, code: inv.qrToken })
+  assert.deepEqual(first, { result: 'ACCEPTED', attendeeName: inv.guestName, category: 'Friends invitation' })
+  assert.equal(inv.status, 'USED')
+  assert.equal(store.scans[0].invitationId, inv.id)
+  assert.equal(store.scans[0].ticketId, null)
+
+  const again = await gate.scanTicket({ ...base, clientScanId: randomUUID(), eventId: newEvent.id, code: inv.qrToken })
+  assert.equal(again.result, 'REJECTED')
+  assert.equal(again.reason, 'ALREADY_USED')
+})
+
+test('gate: a cancelled invitation, or one for another event, is turned away', async () => {
+  const cancelled = invitation(newEvent.id, { status: 'CANCELLED' })
+  const other = invitation(oldEvent.id)
+  const r1 = await gate.scanTicket({ ...base, clientScanId: randomUUID(), eventId: newEvent.id, code: cancelled.qrToken })
+  assert.equal(r1.reason, 'INVITATION_CANCELLED')
+  const r2 = await gate.scanTicket({ ...base, clientScanId: randomUUID(), eventId: newEvent.id, code: other.qrToken })
+  assert.equal(r2.reason, 'WRONG_EVENT')
+  assert.equal(other.status, 'VALID')
+})
+
+test('gate: a repeated invitation scan gets the same answer', async () => {
+  const inv = invitation(newEvent.id)
+  const clientScanId = randomUUID()
+  await gate.scanTicket({ ...base, clientScanId, eventId: newEvent.id, code: inv.qrToken })
+  const replay = await gate.scanTicket({ ...base, clientScanId, eventId: newEvent.id, code: inv.qrToken })
+  assert.equal(replay.result, 'ACCEPTED')
+  assert.equal(replay.attendeeName, inv.guestName)
+  assert.equal(store.scans.length, 1)
+})
+
+test('gate: offline invitation admissions sync, and a cancelled one is flagged for review', async () => {
+  const ok = invitation(newEvent.id)
+  const late = invitation(newEvent.id, { status: 'CANCELLED' })
+  const manual = invitation(newEvent.id)
+  const scans = [
+    offlineQr({ eventId: newEvent.id, qrToken: ok.qrToken }, 10),
+    offlineQr({ eventId: newEvent.id, qrToken: late.qrToken }, 8),
+    { clientScanId: randomUUID(), eventId: newEvent.id, method: 'MANUAL', ticketId: manual.id, scannedAt: new Date(Date.now() - 5 * 60_000), localResult: 'ACCEPTED' },
+  ]
+  const outcomes = await gate.syncOfflineScans({ ...base, scans })
+  assert.deepEqual(outcomes.map((o) => [o.status, o.result, o.conflict]), [['SAVED', 'ACCEPTED', false], ['SAVED', 'ACCEPTED', true], ['SAVED', 'ACCEPTED', false]])
+  assert.equal(ok.status, 'USED')
+  assert.equal(ok.usedAt.getTime(), scans[0].scannedAt.getTime())
+  assert.equal(manual.status, 'USED')
+  const flagged = store.scans.find((r) => r.invitationId === late.id)
+  assert.equal(flagged.isConflict, true)
+  assert.equal(flagged.rejectReason, 'INVITATION_CANCELLED')
+})
+
+// ─── Invitations from the app ──────────────────────────────────────────────
+const appAdmin = (extra = {}) => ({ staffId: scanner, role: 'APP_ADMIN', superAdmin: false, permissions: ['SEND_INVITATIONS'], ...extra })
+
+test('gate: app invitations only for events the admin is assigned to; super admins any event', async () => {
+  await gate.assertInvitationEvent(appAdmin(), newEvent.id)
+  store.assignments = []
+  await assert.rejects(gate.assertInvitationEvent(appAdmin(), newEvent.id), { status: 403 })
+  await gate.assertInvitationEvent(appAdmin({ superAdmin: true }), newEvent.id)
+  // Events from before the app's cutoff never reach it, also for super admins
+  await assert.rejects(gate.assertInvitationEvent(appAdmin({ superAdmin: true }), oldEvent.id), { status: 404 })
+})
+
+test('gate: an app admin who only handles invitations sees just their assigned events', async () => {
+  await gate.getAssignedEvents(scanner, { role: 'APP_ADMIN', superAdmin: false, permissions: ['SEND_INVITATIONS'] })
+  assert.ok(store.lastEventQuery.staffAssignments, 'limited to assigned events')
+  await gate.getAssignedEvents(scanner, { role: 'APP_ADMIN', superAdmin: false, permissions: ['SCAN'] })
+  assert.equal(store.lastEventQuery.staffAssignments, undefined, 'scanning app admins see every event, as before')
+  await gate.getAssignedEvents(scanner, { role: 'APP_ADMIN', superAdmin: true, permissions: [] })
+  assert.equal(store.lastEventQuery.staffAssignments, undefined)
 })

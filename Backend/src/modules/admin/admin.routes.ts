@@ -1,21 +1,25 @@
 import { Router, type Request, type Response } from 'express'
 import { protect, restrictTo } from '../../middleware/auth.middleware'
+import { adminRouteGuard } from '../../utils/access'
 import { TicketError } from '../tickets/tickets.service'
 import { isBadId } from '../../utils/badId'
 import prisma from '../../config/db'
 import * as admin from './admin.service'
+import * as invitations from '../invitations/invitations.service'
+import * as access from './access.service'
 
 // Mounted at /api/admin. Every route needs a signed-in administrator; the role is re-read from the
 // database on each request, so removing someone's admin access applies at once.
 const router = Router()
-router.use(protect, restrictTo('ADMIN'))
+// Then each path is checked against the admin's console sections (utils/access.ts).
+router.use(protect, restrictTo('ADMIN'), adminRouteGuard)
 
 const handle = (fn: (req: Request) => Promise<unknown>, okStatus = 200) => async (req: Request, res: Response) => {
   try {
     const result = await fn(req)
     res.status(okStatus).json(result ?? { message: 'Done' })
   } catch (error) {
-    if (error instanceof admin.AdminError || error instanceof TicketError) {
+    if (error instanceof admin.AdminError || error instanceof TicketError || error instanceof invitations.InvitationError) {
       res.status(error.status).json({ message: error.message })
       return
     }
@@ -33,6 +37,15 @@ const id = (req: Request) => req.params['id'] as string
 const body = (req: Request) => (req.body ?? {}) as Record<string, unknown>
 const query = (req: Request) => req.query as Record<string, unknown>
 
+// The signed-in admin's own access, so the console shows only their sections
+router.get('/me', handle(async (req) => ({ superAdmin: req.user!.superAdmin ?? false, permissions: req.user!.permissions ?? [] })))
+
+// Who can do what (super admins only, see utils/access.ts)
+router.get('/admins', handle(() => access.getAccess()))
+router.put('/admins/:id/sections', handle((req) => access.setAdminSections(me(req), id(req), body(req))))
+router.put('/staff/:id/abilities', handle((req) => access.setStaffAbilities(me(req), id(req), body(req))))
+router.put('/staff/:id/link', handle((req) => access.linkStaff(me(req), id(req), body(req))))
+
 router.get('/dashboard', handle(() => admin.getDashboard()))
 router.get('/lookups', handle(() => admin.lookups()))
 router.get('/activity', handle((req) => admin.listActivity(query(req))))
@@ -48,6 +61,14 @@ router.delete('/events/:id', handle((req) => admin.deleteAdminEvent(me(req), id(
 router.post('/events/:id/categories', handle((req) => admin.addCategory(me(req), id(req), body(req)), 201))
 router.put('/categories/:id', handle((req) => admin.updateCategory(me(req), id(req), body(req))))
 router.delete('/categories/:id', handle((req) => admin.deleteCategory(me(req), id(req))))
+
+// Guest invitations: a set number per event, each emailed with its own QR code
+router.get('/events/:id/invitations', handle((req) => invitations.listInvitations(id(req))))
+router.put('/events/:id/invitations/quota', handle((req) => invitations.setQuota(me(req), id(req), body(req))))
+router.post('/events/:id/invitations', handle((req) => invitations.sendInvitations(me(req), id(req), body(req)), 201))
+router.get('/invitations/events', handle(() => invitations.listInvitationEvents()))
+router.post('/invitations/:id/resend', handle((req) => invitations.resendInvitation(me(req), id(req))))
+router.post('/invitations/:id/cancel', handle((req) => invitations.cancelInvitation(me(req), id(req))))
 
 // Orders and tickets
 router.get('/orders', handle((req) => admin.listOrders(query(req))))

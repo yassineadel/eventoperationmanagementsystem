@@ -48,6 +48,9 @@ export const createTicketCategory = async (data: {
   if (!venueCategory) {
     throw new Error(`The venue has no category "${data.categoryKey}"`)
   }
+  if (venueCategory.invitationOnly) {
+    throw new Error(`${venueCategory.label} is kept for invited guests and can't be sold as tickets`)
+  }
 
   return await prisma.ticketCategory.create({
     data: {

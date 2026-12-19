@@ -51,6 +51,7 @@ function RootNavigator() {
         <Stack.Screen name="events" options={{ title: 'Your events', headerBackVisible: false }} />
         <Stack.Screen name="scan" options={{ headerShown: false }} />
         <Stack.Screen name="guest-list" options={{ title: 'Guest list' }} />
+        <Stack.Screen name="invitations" options={{ title: 'Invitations' }} />
       </Stack.Protected>
     </Stack>
   );
