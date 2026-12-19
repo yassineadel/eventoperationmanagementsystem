@@ -28,7 +28,7 @@ export function RequireSection({ section, children }: { section: Section | 'SUPE
 // Where each section lives, in menu order: an admin without the dashboard lands on their first section
 const HOME_ORDER: [Section, string][] = [
   ['DASHBOARD', '/admin'], ['EVENTS', '/admin/events'], ['INVITATIONS', '/admin/invitations'], ['ORDERS_TICKETS', '/admin/orders'],
-  ['REFUNDS', '/admin/refunds'], ['CUSTOMERS', '/admin/users'], ['VENUES', '/admin/venues'], ['GATE_STAFF', '/admin/staff'], ['ACTIVITY', '/admin/activity'],
+  ['REFUNDS', '/admin/refunds'], ['CUSTOMERS', '/admin/users'], ['VENUES', '/admin/venues'], ['GATE_STAFF', '/admin/staff'], ['ACTIVITY', '/admin/activity'], ['SITE_PAGES', '/admin/site-pages'],
 ]
 
 /** The console's front page: the dashboard, the admin's first section, or a "waiting for access" note. */

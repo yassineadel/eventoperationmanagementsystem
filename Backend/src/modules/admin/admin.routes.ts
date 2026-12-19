@@ -1,3 +1,4 @@
+import { publishPage } from './sitePages'
 import { Router, type Request, type Response } from 'express'
 import { protect, restrictTo } from '../../middleware/auth.middleware'
 import { adminRouteGuard } from '../../utils/access'
@@ -45,6 +46,9 @@ router.get('/admins', handle(() => access.getAccess()))
 router.put('/admins/:id/sections', handle((req) => access.setAdminSections(me(req), id(req), body(req))))
 router.put('/staff/:id/abilities', handle((req) => access.setStaffAbilities(me(req), id(req), body(req))))
 router.put('/staff/:id/link', handle((req) => access.linkStaff(me(req), id(req), body(req))))
+
+router.get('/site-pages', handle(() => prisma.sitePage.findMany()))
+router.patch('/site-pages/:id', handle(req => publishPage(id(req), body(req))))
 
 router.get('/dashboard', handle(() => admin.getDashboard()))
 router.get('/lookups', handle(() => admin.lookups()))

@@ -7,7 +7,7 @@ import type {} from 'passport' // req.user
 import { env } from '../config/env'
 
 export const ADMIN_SECTIONS: AdminPermission[] = [
-  'DASHBOARD', 'EVENTS', 'INVITATIONS', 'ORDERS_TICKETS', 'REFUNDS', 'CUSTOMERS', 'VENUES', 'GATE_STAFF', 'ACTIVITY',
+  'DASHBOARD', 'EVENTS', 'INVITATIONS', 'ORDERS_TICKETS', 'REFUNDS', 'CUSTOMERS', 'VENUES', 'GATE_STAFF', 'ACTIVITY', 'SITE_PAGES',
 ]
 export const APP_ABILITIES: AppPermission[] = ['SCAN', 'GUEST_LIST', 'SEND_INVITATIONS', 'RESEND_INVITATIONS']
 
@@ -78,6 +78,7 @@ const ADMIN_ROUTE_RULES: Rule[] = [
   [/^\/users(\/|$)/, ['CUSTOMERS']],
   [/^\/venues(\/|$)/, ['VENUES']],
   [/^\/(staff|devices)(\/|$)/, ['GATE_STAFF']],
+  [/^\/site-pages(\/|$)/, ['SITE_PAGES']],
 ]
 
 /** The section rule for an /api/admin path (exported for tests). */

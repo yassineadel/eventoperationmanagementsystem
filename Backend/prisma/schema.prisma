@@ -726,6 +726,14 @@ model ChatMood {
   @@map("chat_moods")
 }
 
+model SitePage {
+  slug      String   @id
+  content   Json
+  updatedAt DateTime @updatedAt
+
+  @@map("site_pages")
+}
+
 // ─── Guest invitations ──────────────────────────────────────────────────────
 
 enum InvitationGroup {
@@ -785,6 +793,7 @@ enum AdminPermission {
   VENUES
   GATE_STAFF
   ACTIVITY
+  SITE_PAGES
 }
 
 // What an app admin can be given in the scanner app

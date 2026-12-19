@@ -74,6 +74,8 @@ test('access: the guard maps paths to the right sections', () => {
   assert.equal(access.adminRuleFor(`/staff/${id}/abilities`), 'SUPER')
   assert.equal(access.adminRuleFor(`/staff/${id}/link`), 'SUPER')
   assert.deepEqual(access.adminRuleFor(`/staff/${id}/block`), ['GATE_STAFF'])
+  assert.deepEqual(access.adminRuleFor('/site-pages'), ['SITE_PAGES'])
+  assert.deepEqual(access.adminRuleFor('/site-pages/terms'), ['SITE_PAGES'])
   assert.equal(access.adminRuleFor('/admins'), 'SUPER')
   assert.equal(access.adminRuleFor('/me'), 'ANY')
 })

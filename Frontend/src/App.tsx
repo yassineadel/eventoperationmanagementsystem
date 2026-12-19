@@ -1,3 +1,5 @@
+import PolicyPage, { ContactPage } from './Policies'
+import { policyKeys } from './policyPages'
 import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { lazy, Suspense } from 'react';
 import Homepage from './Components/Homepage/Homepage';
@@ -23,6 +25,7 @@ import Checkout from './Components/Booking/Checkout';
 import RequireAdmin from './Components/Admin/RequireAdmin';
 import TicketsProvider from './Components/Tickets/TicketsProvider';
 import Chatbot from './Components/Chatbot/Chatbot';
+const SiteEditor = lazy(() => import('./Components/Console/SiteEditor'))
 const EventsListing = lazy(() => import('./Components/Discovery/EventsListing'));
 const EventDetail = lazy(() => import('./Components/Discovery/EventDetail'));
 const Confirmation = lazy(() => import('./Components/Tickets/Confirmation'));
@@ -96,6 +99,8 @@ function App() {
         <Routes>
           <Route path='/' element={<Homepage/>}/>
           <Route element={<DiscoveryLayout />}>
+            <Route path="/contact" element={<ContactPage />} />
+            {policyKeys.map(page => <Route key={page} path={"/" + page} element={<PolicyPage page={page} />} />)}
             <Route path="/events" element={<EventsListing />} />
             <Route path="/events/:eventId" element={<EventDetail />} />
             <Route path="/events/:eventId/tickets" element={<TicketSelection />} />
@@ -140,6 +145,7 @@ function App() {
             <Route path="venues/:slug" element={<RequireSection section="VENUES"><ConsoleVenue /></RequireSection>} />
             <Route path="venues/:slug/edit" element={<RequireSection section="VENUES"><ConsoleVenueForm /></RequireSection>} />
             <Route path="staff" element={<RequireSection section="GATE_STAFF"><ConsoleStaff /></RequireSection>} />
+            <Route path="site-pages" element={<RequireSection section="SITE_PAGES"><SiteEditor /></RequireSection>} />
             <Route path="activity" element={<RequireSection section="ACTIVITY"><ConsoleActivity /></RequireSection>} />
             <Route path="access" element={<RequireSection section="SUPER"><ConsoleAccess /></RequireSection>} />
           </Route>

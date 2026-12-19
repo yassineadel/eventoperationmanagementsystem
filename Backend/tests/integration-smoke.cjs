@@ -65,6 +65,10 @@ async function setup() {
     })
   }
   await admin.$executeRawUnsafe(`CREATE DATABASE "${databaseName}"`); databaseCreated = true
+  // Supabase always has these roles and a migration revokes from them; plain PostgreSQL doesn't have them
+  for (const role of ['anon', 'authenticated']) {
+    await admin.$executeRawUnsafe(`DO $$ BEGIN IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '${role}') THEN CREATE ROLE ${role} NOLOGIN; END IF; END $$`)
+  }
   command(['node_modules/prisma/build/index.js', 'migrate', 'deploy'])
   command(['node_modules/ts-node/dist/bin.js', 'src/scripts/seed-venues.ts'])
   command(['node_modules/ts-node/dist/bin.js', 'src/scripts/seed-events.ts'])

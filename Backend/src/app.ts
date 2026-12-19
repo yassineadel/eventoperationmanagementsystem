@@ -64,6 +64,7 @@ app.use('/api/uploads', uploadRoutes)
 app.use('/api/payments/stripe/webhook', express.raw({ type: 'application/json', limit: '1mb' }))
 // A phone back online uploads its queued offline scans in one batch (up to 200, about 60 KiB).
 app.use('/api/gate/scans/sync', express.json({ limit: '128kb' }))
+app.use('/api/admin/site-pages', express.json({ limit: '150kb' }))
 app.use(express.json({ limit: '10kb' }))
 app.use('/api', apiInput)
 
@@ -108,6 +109,13 @@ app.use('/api/payments', paymentRoutes)
 app.use('/api/tickets', ticketRoutes)
 app.use('/api/refunds', refundRoutes)
 app.use('/api/gate', gateRoutes)
+app.get('/api/site-pages', async (_req, res, next) => {
+  try {
+    res.json(await prisma.sitePage.findMany())
+  } catch (error) {
+    next(error)
+  }
+})
 app.use('/api/admin', adminRoutes)
 if (env.NODE_ENV !== 'production' || env.ENABLE_AI === 'true') app.use('/api/assistant', assistantRoutes)
 

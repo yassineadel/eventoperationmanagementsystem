@@ -1,3 +1,4 @@
+import { PolicyLinks } from '../../Policies'
 import { useEffect, useState, type ReactNode } from 'react'
 import { authApi } from '../../lib/authApi'
 import { CODE_LENGTH, passwordChecks } from '../../lib/validation'
@@ -130,7 +131,7 @@ export function AuthLayout({ title, lead, children }: AuthLayoutProps) {
             {children}
           </section>
         </div>
-        <p className="hf-terms">{t.terms}</p>
+        <p className="hf-terms">{t.terms}<br /><PolicyLinks newTab /></p>
       </main>
     </div>
   )
